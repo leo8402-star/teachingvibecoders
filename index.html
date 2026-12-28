@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>대구 경운초 교사 코딩 동아리</title>
+  <title>경운초 교사 코딩 동아리</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <style>
@@ -394,7 +394,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       <div class="w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-white" style="background-color:#14665c">
         <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
       </div>
-      <h1 class="mt-4 text-xl font-extrabold text-slate-900">대구 경운초 교사 코딩 동아리</h1>
+      <h1 class="mt-4 text-xl font-extrabold text-slate-900">경운초 교사 코딩 동아리</h1>
       <p class="mt-1 text-xs text-slate-500">동아리 선생님들만 사용하는 공유 게시판이에요.<br>비밀번호를 입력해 주세요.</p>
       <form id="lock-form" class="mt-5 space-y-2.5">
         <input type="password" id="lock-password" autocomplete="current-password" placeholder="비밀번호"
@@ -422,7 +422,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
-              대구 경운초 교사 코딩 동아리
+              경운초 교사 코딩 동아리
             </h1>
             <!-- 구글 시트 동기화 상태 배지 -->
             <button
@@ -647,8 +647,8 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <!-- 하단 푸터 -->
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-      <span class="font-semibold text-slate-500">대구 경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v6</span>
+      <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v7</span>
     </div>
   </footer>
 
@@ -3564,7 +3564,7 @@ function mergeAndSave_(payload) {
 
       // 비밀번호 잠금 (동아리 내부용 간단한 문지기)
       const LOCK_HASH = '6f1d717e';
-      const LOCK_STORAGE_KEY = 'kw_coding_club_unlocked_v1';
+      const LOCK_STORAGE_KEY = 'kw_coding_club_unlocked_v2';
       function lockHashOf(value) {
         let h = 5381;
         for (let i = 0; i < value.length; i++) {
@@ -3573,7 +3573,7 @@ function mergeAndSave_(payload) {
         return h.toString(16).padStart(8, '0');
       }
       function isUnlocked() {
-        try { return localStorage.getItem(LOCK_STORAGE_KEY) === LOCK_HASH; } catch (err) { return false; }
+        try { localStorage.removeItem('kw_coding_club_unlocked_v1'); return sessionStorage.getItem(LOCK_STORAGE_KEY) === LOCK_HASH; } catch (err) { return false; }
       }
       function setupLock(onUnlock) {
         const screen = document.getElementById('lock-screen');
@@ -3587,7 +3587,7 @@ function mergeAndSave_(payload) {
         document.getElementById('lock-form').addEventListener('submit', e => {
           e.preventDefault();
           if (lockHashOf(input.value.trim()) === LOCK_HASH) {
-            try { localStorage.setItem(LOCK_STORAGE_KEY, LOCK_HASH); } catch (err) {}
+            try { sessionStorage.setItem(LOCK_STORAGE_KEY, LOCK_HASH); } catch (err) {}
             screen.classList.add('hidden');
             onUnlock();
           } else {
