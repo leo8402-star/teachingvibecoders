@@ -657,7 +657,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v11</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v12</span>
     </div>
   </footer>
 
@@ -3117,19 +3117,20 @@ function mergeAndSave_(payload) {
                 () => {
                   const importedIds = new Set(importedItems.map(item => String(item?.id || '')));
                   const deletedAt = new Date().toISOString();
+                  // 가져온 글·카테고리는 삭제 기록보다 최신으로 취급해 동기화에서 지워지지 않게 한다
                   state.deletedIds = [
-                    ...state.deletedIds,
+                    ...state.deletedIds.filter(d => !importedIds.has(d.id)),
                     ...state.items.filter(item => !importedIds.has(item.id)).map(item => ({ id: item.id, deletedAt }))
                   ];
                   if (importedCategories) {
                     const importedNames = new Set(importedCategories.map(c => c.name));
                     state.deletedCategories = [
-                      ...state.deletedCategories,
+                      ...state.deletedCategories.filter(d => !importedNames.has(d.name)),
                       ...state.categories.filter(c => !importedNames.has(c.name)).map(c => ({ name: c.name, deletedAt }))
                     ];
                     state.categories = importedCategories.map(c => ({ ...c, updatedAt: deletedAt }));
                   }
-                  state.items = importedItems.map((item, idx) => normalizeItem(item, idx));
+                  state.items = importedItems.map((item, idx) => ({ ...normalizeItem(item, idx), updatedAt: deletedAt }));
                   importInput.value = '';
                   persistChanges();
                   showToast(`${state.items.length}개의 글을 불러왔습니다.`, 'success');
