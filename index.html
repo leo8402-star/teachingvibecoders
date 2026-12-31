@@ -657,7 +657,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v14</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v15</span>
     </div>
   </footer>
 
@@ -2750,9 +2750,19 @@ function mergeAndSave_(payload) {
 
         const suggestion = classifyContent(title, url, note);
         state.suggestedClassification = suggestion;
-        const currentSubject = document.getElementById('item-subject').value;
-        const currentPurposes = document.getElementById('item-purposes').value.trim();
+        const subjectSelect = document.getElementById('item-subject');
+        const purposesInput = document.getElementById('item-purposes');
 
+        if (!state.categoryTouched && title) {
+          subjectSelect.value = suggestion.subject;
+          if (!purposesInput.value.trim()) purposesInput.value = suggestion.purposes.join(', ');
+          textEl.textContent = `${suggestion.subject} · ${suggestion.purposes.join(', ')} (제목으로 자동 분류했어요. 직접 바꿀 수 있어요)`;
+          banner.classList.remove('hidden');
+          return;
+        }
+
+        const currentSubject = subjectSelect.value;
+        const currentPurposes = purposesInput.value.trim();
         if (suggestion.subject !== currentSubject || !currentPurposes) {
           textEl.textContent = `${suggestion.subject} · ${suggestion.purposes.join(', ')}`;
           banner.classList.remove('hidden');
@@ -2786,6 +2796,7 @@ function mergeAndSave_(payload) {
 
         document.getElementById('auto-classify-banner').classList.add('hidden');
         state.suggestedClassification = null;
+        state.categoryTouched = isEdit;
         openModal('item-modal');
         setTimeout(() => document.getElementById('item-title').focus(), 40);
       }
@@ -3239,6 +3250,9 @@ function mergeAndSave_(payload) {
         ['item-title', 'item-url', 'item-note'].forEach(id => {
           document.getElementById(id).addEventListener('input', updateAutoClassifyBanner);
         });
+        document.getElementById('item-subject').addEventListener('change', () => {
+          state.categoryTouched = true;
+        });
         document.getElementById('btn-apply-suggestion').addEventListener('click', () => {
           if (!state.suggestedClassification) return;
           document.getElementById('item-subject').value = state.suggestedClassification.subject;
@@ -3252,7 +3266,9 @@ function mergeAndSave_(payload) {
           const title = document.getElementById('item-title').value.trim();
           const urlRaw = document.getElementById('item-url').value.trim();
           const url = urlRaw && !/^[a-z][a-z0-9+.-]*:/i.test(urlRaw) ? `https://${urlRaw}` : urlRaw;
-          const subject = document.getElementById('item-subject').value || '기타';
+          const subject = (!id && !state.categoryTouched && title)
+            ? classifyContent(title, url, note).subject
+            : (document.getElementById('item-subject').value || '기타');
           const purposesInput = document.getElementById('item-purposes').value.trim();
           const note = document.getElementById('item-note').value.trim();
           const authorInput = document.getElementById('item-author').value.trim();
