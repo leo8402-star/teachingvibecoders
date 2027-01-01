@@ -657,7 +657,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v15</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v16</span>
     </div>
   </footer>
 
@@ -3266,11 +3266,11 @@ function mergeAndSave_(payload) {
           const title = document.getElementById('item-title').value.trim();
           const urlRaw = document.getElementById('item-url').value.trim();
           const url = urlRaw && !/^[a-z][a-z0-9+.-]*:/i.test(urlRaw) ? `https://${urlRaw}` : urlRaw;
+          const note = document.getElementById('item-note').value.trim();
           const subject = (!id && !state.categoryTouched && title)
             ? classifyContent(title, url, note).subject
             : (document.getElementById('item-subject').value || '기타');
           const purposesInput = document.getElementById('item-purposes').value.trim();
-          const note = document.getElementById('item-note').value.trim();
           const authorInput = document.getElementById('item-author').value.trim();
           const author = authorInput || '익명';
 
