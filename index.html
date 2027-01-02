@@ -687,6 +687,17 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       #inspire-finder .inspire-toggle button{flex:1}
       #inspire-finder #inspire-form{flex:none;width:100%;min-width:0}
     }
+
+    /* v49: 디자인 포인트 시안 2 — 종이 질감 + 번호 강조 */
+    body{background-image:radial-gradient(#dbe5e0 1px,transparent 1.15px);background-size:22px 22px}
+    .toc-item{grid-template-columns:58px 1fr auto}
+    .toc-no{font-size:31px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+    .toc-item.on::before{width:5px}
+    .toc-thumb{background:rgba(255,255,255,.72)}
+    @media (max-width:900px){
+      .toc-item{grid-template-columns:46px 1fr}
+      .toc-no{font-size:24px}
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
@@ -864,7 +875,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
 
     <!-- 검색 및 통계 요약 바 -->
     <section class="search-stats-row">
-      <button type="button" id="inspire-fold-toggle" class="inspire-fold-btn" aria-expanded="false" aria-controls="inspire-finder">
+      <button type="button" id="inspire-fold-toggle" class="inspire-fold-btn" aria-expanded="true" aria-controls="inspire-finder">
         <span class="search-field-dot search-field-dot-mint" aria-hidden="true"></span>수업·업무로 앱 찾기<span class="inspire-fold-small">모아보기</span><span class="inspire-fold-chev" aria-hidden="true">▾</span>
       </button>
       <div id="search-box-wrap" class="relative search-field search-field-gray">
@@ -911,7 +922,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     </section>
 
     <!-- 인스파이어 찾기: 수업·업무로 앱 모아보기 (자료 탭에서만) -->
-    <section id="inspire-finder" class="inspire-finder" aria-label="수업·업무로 앱 찾기" aria-hidden="true" inert>
+    <section id="inspire-finder" class="inspire-finder open" aria-label="수업·업무로 앱 찾기" aria-hidden="false">
       <div class="inspire-oneline">
         <div class="inspire-toggle" role="tablist" aria-label="찾기 방식">
           <button type="button" id="inspire-mode-subject" class="on" aria-selected="true">과목 · 단원</button>
@@ -1070,7 +1081,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v48</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v49</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -3937,7 +3948,7 @@ function handleCommentAction_(payload) {
         '교육과정': { cats: ['업무'], keys: ['교육과정', '진도', '시간표', '편성'] }
       };
 
-      // v46: 모아보기 영역 접기/펼치기 (기본 접힘)
+      // v46: 모아보기 영역 접기/펼치기 (v49부터 펼친 상태로 시작)
       function setInspirePanelOpen(open) {
         const btn = document.getElementById('inspire-fold-toggle');
         const panel = document.getElementById('inspire-finder');
@@ -5518,7 +5529,7 @@ function handleCommentAction_(payload) {
         document.getElementById('btn-reset-filters').addEventListener('click', resetAllFilters);
         document.getElementById('btn-home').addEventListener('click', () => {
           state.boardTab = '자료';
-          setInspirePanelOpen(false);
+          setInspirePanelOpen(true);
           closeInspireResult();
           resetAllFilters();
           window.scrollTo(0, 0);
