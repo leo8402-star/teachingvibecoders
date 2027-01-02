@@ -27,7 +27,7 @@ var SHEET_META = '설정';
 var SHEET_MEMBERS = '회원';
 var SHEET_COMMENTS = '댓글';
 
-var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일', '작성자아이디', '조회수', '좋아요(아이디 JSON)'];
+var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일', '작성자아이디', '조회수', '좋아요(아이디 JSON)', '종류', '포럼분류'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
 var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일', '이름', '이메일'];
@@ -39,12 +39,20 @@ function doGet() {
   lock.waitLock(20000);
   try {
     // 인증 없는 조회는 제목·카테고리·설명만 반환한다. 링크·태그·작성자는 로그인 후에만.
+    // 포럼 글은 본문(메모)을 빼고 제목·분류·수만 반환한다.
     var data = readAll_();
+    var commentCounts = {};
+    readComments_().forEach(function (c) {
+      commentCounts[c.itemId] = (commentCounts[c.itemId] || 0) + 1;
+    });
     return jsonOutput_({
       items: data.items.map(function (item) {
         return {
-          id: item.id, title: item.title, subjects: item.subjects, note: item.note,
+          id: item.id, title: item.title, subjects: item.subjects,
+          note: item.type === '포럼' ? '' : item.note,
+          type: item.type, forumKind: item.forumKind,
           views: item.views, likes: item.likeIds.length,
+          commentCount: commentCounts[item.id] || 0,
           createdAt: item.createdAt, updatedAt: item.updatedAt
         };
       }),
@@ -215,6 +223,15 @@ function parseSubjects_(value) {
   return result.length > 0 ? result.slice(0, 10) : ['기타'];
 }
 
+function parseType_(value) {
+  return String(value || '').trim() === '포럼' ? '포럼' : '자료';
+}
+
+function parseForumKind_(value) {
+  var kind = String(value || '').trim();
+  return (kind === '후기' || kind === '토론') ? kind : '질문';
+}
+
 function parseViews_(value) {
   var n = Math.floor(Number(value));
   return isNaN(n) || n < 0 ? 0 : n;
@@ -280,7 +297,9 @@ function readAll_() {
         updatedAt: toIso_(row[8]),
         ownerId: String(row[9] || ''),
         views: parseViews_(row[10]),
-        likeIds: parseLikeIds_(row[11])
+        likeIds: parseLikeIds_(row[11]),
+        type: parseType_(row[12]),
+        forumKind: parseType_(row[12]) === '포럼' ? parseForumKind_(row[13]) : ''
       };
     });
 
@@ -349,22 +368,32 @@ function mergeAndSave_(payload, member) {
 
   (Array.isArray(payload.items) ? payload.items : []).slice(0, MAX_ITEMS).forEach(function (raw) {
     if (!raw || !raw.id) return;
+    var existing = itemMap[cleanText_(raw.id, 100)];
+    var type = raw.type !== undefined ? parseType_(raw.type) : (existing ? existing.type : '자료');
+    var forumKind = type === '포럼'
+      ? (raw.forumKind !== undefined ? parseForumKind_(raw.forumKind)
+        : (existing ? parseForumKind_(existing.forumKind) : '질문'))
+      : '';
     var item = {
       id: cleanText_(raw.id, 100),
       title: cleanText_(raw.title, 200) || '제목 없음',
-      url: cleanUrl_(raw.url),
-      subjects: parseSubjects_(raw.subjects !== undefined ? raw.subjects : raw.subject),
-      purposes: (Array.isArray(raw.purposes) ? raw.purposes : [])
-        .map(function (p) { return cleanText_(p, 50); }).filter(Boolean).slice(0, 10),
-      note: cleanText_(raw.note, 2000),
+      url: type === '포럼' ? '' : cleanUrl_(raw.url),
+      subjects: type === '포럼' ? ['기타']
+        : parseSubjects_(raw.subjects !== undefined ? raw.subjects : raw.subject),
+      purposes: type === '포럼' ? []
+        : (Array.isArray(raw.purposes) ? raw.purposes : [])
+          .map(function (p) { return cleanText_(p, 50); }).filter(Boolean).slice(0, 10),
+      // 포럼 본문은 메모 필드를 길게 쓴다 (줄바꿈 유지).
+      note: cleanText_(raw.note, type === '포럼' ? 10000 : 2000),
       author: cleanText_(raw.author, 50),
       createdAt: toIso_(raw.createdAt) || new Date().toISOString(),
       updatedAt: toIso_(raw.updatedAt) || new Date().toISOString(),
       ownerId: '',
       views: 0,
-      likeIds: []
+      likeIds: [],
+      type: type,
+      forumKind: forumKind
     };
-    var existing = itemMap[item.id];
     if (existing) {
       // 기존 글은 본인/관리자만 수정할 수 있고, ownerId는 클라이언트가 바꿀 수 없다.
       if (!canEditItem_(existing)) return;
@@ -433,6 +462,7 @@ function mergeAndSave_(payload, member) {
   var liveCategoryNames = {};
   mergedCategories.forEach(function (c) { liveCategoryNames[c.name] = true; });
   mergedItems.forEach(function (item) {
+    if (item.type === '포럼') return;
     var kept = (item.subjects || []).filter(function (name) {
       return liveCategoryNames[name] || !tombstones['category:' + name];
     });
@@ -443,7 +473,8 @@ function mergeAndSave_(payload, member) {
   writeRows_(SHEET_ITEMS, ITEM_HEADERS, mergedItems.map(function (item) {
     return [item.id, item.title, item.url, JSON.stringify(item.subjects), JSON.stringify(item.purposes),
       item.note, item.author, item.createdAt, item.updatedAt, item.ownerId || '',
-      item.views || 0, JSON.stringify(item.likeIds || [])];
+      item.views || 0, JSON.stringify(item.likeIds || []),
+      item.type || '자료', item.forumKind || ''];
   }));
   writeRows_(SHEET_CATEGORIES, CATEGORY_HEADERS, mergedCategories.map(function (c) {
     return [c.name, c.color, c.updatedAt || ''];
@@ -866,7 +897,7 @@ function handleEngagementAction_(payload, member) {
   var ids = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 1).getValues() : [];
   for (var i = 0; i < ids.length; i++) {
     if (String(ids[i][0]) === itemId) {
-      var range = sheet.getRange(i + 2, ITEM_HEADERS.length - 1, 1, 2);
+      var range = sheet.getRange(i + 2, 11, 1, 2); // 조회수(11열)·좋아요(12열)
       range.setNumberFormat('@');
       range.setValues([[item.views, JSON.stringify(item.likeIds)]]);
       break;

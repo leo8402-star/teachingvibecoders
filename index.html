@@ -467,6 +467,42 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     .toc-item-counts{display:flex;gap:12px;justify-content:flex-end;align-items:center;font-size:12px;color:#777777}
     .toc-item-counts .like-btn{font-size:12px;padding:2px 0}
     .toc-edit-row{display:flex;gap:4px;justify-content:flex-end;margin-top:10px}
+    /* v35: 자료 공유 | 포럼 탭 + 포럼 화면 (포럼 시안) */
+    .board-tabs{display:flex;align-items:center;gap:4px;border-bottom:1px solid #e3e3dd}
+    .board-tab{position:relative;padding:10px 16px 9px;font-size:17px;font-weight:600;color:#9a9a94;background:none;border:none}
+    .board-tab:hover{color:#111111}
+    .board-tab.on{color:#111111;font-weight:800}
+    .board-tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;background:#2A7A70}
+    .board-tab-count{font-size:13px;font-weight:700;color:#2A7A70;margin-left:4px;vertical-align:2px}
+    .board-tab-hint{margin-left:auto;font-size:13px;color:#9a9a94}
+    #search-box-wrap.wide{grid-column:1/-1}
+    .forum-kind{display:inline-block;font-size:12.5px;font-weight:800;letter-spacing:.06em;padding:2px 9px;border-radius:99px!important}
+    .forum-kind.q{color:#0a5f52;background:#e7f3f0}
+    .forum-kind.r{color:#b7791f;background:#faf1de}
+    .forum-kind.d{color:#6d5ba8;background:#efecf7}
+    .forum-body{padding:20px 0 4px;font-size:16.5px;line-height:1.75;color:#222222;white-space:pre-line;word-break:keep-all}
+    .forum-comments{border-top:1px solid #111111;margin-top:22px;padding-top:16px}
+    .forum-comments h3{margin:0 0 4px;font-size:16px;font-weight:800;color:#111111}
+    .forum-comments-count{color:#2A7A70}
+    .forum-comment{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #e3e3dd}
+    .forum-avatar{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#0a5f52;background:#e7f3f0}
+    .forum-comment-main{flex:1;min-width:0}
+    .forum-comment-head{font-size:14px;color:#111111}
+    .forum-comment-head b{font-weight:700}
+    .forum-comment-time{color:#9a9a94;margin-left:7px;font-size:13px}
+    .forum-comment-text{margin:3px 0 0;font-size:15.5px;line-height:1.65;color:#333333;word-break:keep-all;white-space:pre-line}
+    .forum-comment-del{flex:none;align-self:flex-start;padding:4px;color:#9a9a94;background:none;border:none}
+    .forum-comment-del:hover{color:#be123c}
+    .forum-comment-empty{padding:14px 0;font-size:14px;color:#9a9a94}
+    .forum-comment-form{display:flex;gap:9px;margin-top:16px}
+    .forum-comment-input{flex:1;min-width:0;height:44px;padding:0 15px;border:1px solid #dddddd;border-radius:0;font-size:15px;outline:none;background:#ffffff;color:#111111}
+    .forum-comment-input:focus{border-color:#2A7A70;box-shadow:0 0 0 3px #e7f3f0}
+    .forum-comment-submit{flex:none;padding:0 20px;height:44px;background:#103E3A;color:#ffffff;font-weight:700;font-size:15px;border:1px solid #103E3A}
+    .forum-comment-submit:hover{background:#2A7A70}
+    .forum-kind-chip{padding:7px 16px;border:1px solid #dddddd;border-radius:99px!important;font-size:14px;font-weight:700;color:#6f6f6a;background:#ffffff}
+    .forum-kind-chip.on.q{background:#e7f3f0;border-color:#2A7A70;color:#0a5f52}
+    .forum-kind-chip.on.r{background:#faf1de;border-color:#b7791f;color:#b7791f}
+    .forum-kind-chip.on.d{background:#efecf7;border-color:#6d5ba8;color:#6d5ba8}
     @media (max-width:900px){
       .toc-layout{grid-template-columns:1fr;gap:26px}
       .toc-feature{position:static}
@@ -598,7 +634,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition-colors"
         >
           <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>새 글 공유</span>
+          <span id="btn-open-add-label">새 글 공유</span>
         </button>
 
         <div class="h-6 w-px bg-slate-200 hidden md:block mx-0.5"></div>
@@ -641,9 +677,16 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <!-- 메인 콘텐츠 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
 
+    <!-- 자료 공유 | 포럼 탭 -->
+    <nav class="board-tabs" role="tablist" aria-label="게시판 구분">
+      <button type="button" id="tab-share" class="board-tab on" role="tab" aria-selected="true">자료 공유<span class="board-tab-count" id="tab-share-count">0</span></button>
+      <button type="button" id="tab-forum" class="board-tab" role="tab" aria-selected="false">포럼<span class="board-tab-count" id="tab-forum-count">0</span></button>
+      <span class="board-tab-hint" id="board-tab-hint">앱 링크를 나누는 곳</span>
+    </nav>
+
     <!-- 검색 및 통계 요약 바 -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-      <div class="lg:col-span-8 relative">
+      <div id="search-box-wrap" class="lg:col-span-8 relative">
         <i data-lucide="search" class="w-4.5 h-4.5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input
           type="text"
@@ -804,8 +847,8 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
         <i data-lucide="inbox" class="w-6 h-6"></i>
       </div>
-      <h3 class="text-base font-bold text-slate-700">표시할 글이 없습니다</h3>
-      <p class="text-xs text-slate-500">검색어나 필터 조건을 바꾸거나, 만든 수업 도구와 노하우를 첫 글로 공유해 보세요.</p>
+      <h3 id="empty-title" class="text-base font-bold text-slate-700">표시할 글이 없습니다</h3>
+      <p id="empty-desc" class="text-xs text-slate-500">검색어나 필터 조건을 바꾸거나, 만든 수업 도구와 노하우를 첫 글로 공유해 보세요.</p>
       <div class="pt-1 flex justify-center gap-2">
         <button type="button" id="btn-reset-filters" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
           필터 초기화
@@ -822,7 +865,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v34</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v35</span>
     </div>
   </footer>
 
@@ -855,6 +898,11 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           </button>
         </div>
 
+        <div id="forum-kind-row" class="hidden">
+          <span class="block text-xs font-bold text-slate-700 mb-1.5">종류</span>
+          <div id="forum-kind-chips" class="flex flex-wrap gap-1.5"><!-- JS 동적 생성 --></div>
+        </div>
+
         <div>
           <label for="item-title" class="block text-xs font-bold text-slate-700 mb-1.5">제목 <span class="text-rose-500">*</span></label>
           <input
@@ -867,7 +915,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
         </div>
 
 
-        <div>
+        <div id="item-author-wrap">
           <label for="item-author" class="block text-xs font-bold text-slate-700 mb-1.5">공유한 선생님 <span class="font-semibold text-slate-400">(비우면 익명)</span></label>
           <input
             type="text"
@@ -878,7 +926,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           />
         </div>
 
-        <div>
+        <div id="item-url-wrap">
           <label for="item-url" class="block text-xs font-bold text-slate-700 mb-1.5">공유 링크 URL <span class="font-semibold text-slate-400">(비우면 글만 공유)</span></label>
           <input
             type="text"
@@ -889,12 +937,12 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           />
         </div>
 
-        <div>
+        <div id="item-subjects-wrap">
           <span class="block text-xs font-bold text-slate-700 mb-1.5">카테고리 <span class="font-semibold text-slate-400">(여러 개 선택 가능)</span></span>
           <div id="item-subjects" class="flex flex-wrap gap-1.5"><!-- JS 동적 생성 --></div>
         </div>
 
-        <div>
+        <div id="item-purposes-wrap">
             <label for="item-purposes" class="block text-xs font-bold text-slate-700 mb-1.5">태그 (쉼표로 구분)</label>
             <input
               type="text"
@@ -905,7 +953,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
         </div>
 
         <div>
-          <label for="item-note" class="block text-xs font-bold text-slate-700 mb-1.5">설명 / 활용 팁 / 피드백 받고 싶은 점</label>
+          <label for="item-note" id="item-note-label" class="block text-xs font-bold text-slate-700 mb-1.5">설명 / 활용 팁 / 피드백 받고 싶은 점</label>
           <textarea
             id="item-note"
             rows="3"
@@ -1577,7 +1625,7 @@ var SHEET_META = '설정';
 var SHEET_MEMBERS = '회원';
 var SHEET_COMMENTS = '댓글';
 
-var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일', '작성자아이디', '조회수', '좋아요(아이디 JSON)'];
+var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일', '작성자아이디', '조회수', '좋아요(아이디 JSON)', '종류', '포럼분류'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
 var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일', '이름', '이메일'];
@@ -1589,12 +1637,20 @@ function doGet() {
   lock.waitLock(20000);
   try {
     // 인증 없는 조회는 제목·카테고리·설명만 반환한다. 링크·태그·작성자는 로그인 후에만.
+    // 포럼 글은 본문(메모)을 빼고 제목·분류·수만 반환한다.
     var data = readAll_();
+    var commentCounts = {};
+    readComments_().forEach(function (c) {
+      commentCounts[c.itemId] = (commentCounts[c.itemId] || 0) + 1;
+    });
     return jsonOutput_({
       items: data.items.map(function (item) {
         return {
-          id: item.id, title: item.title, subjects: item.subjects, note: item.note,
+          id: item.id, title: item.title, subjects: item.subjects,
+          note: item.type === '포럼' ? '' : item.note,
+          type: item.type, forumKind: item.forumKind,
           views: item.views, likes: item.likeIds.length,
+          commentCount: commentCounts[item.id] || 0,
           createdAt: item.createdAt, updatedAt: item.updatedAt
         };
       }),
@@ -1765,6 +1821,15 @@ function parseSubjects_(value) {
   return result.length > 0 ? result.slice(0, 10) : ['기타'];
 }
 
+function parseType_(value) {
+  return String(value || '').trim() === '포럼' ? '포럼' : '자료';
+}
+
+function parseForumKind_(value) {
+  var kind = String(value || '').trim();
+  return (kind === '후기' || kind === '토론') ? kind : '질문';
+}
+
 function parseViews_(value) {
   var n = Math.floor(Number(value));
   return isNaN(n) || n < 0 ? 0 : n;
@@ -1830,7 +1895,9 @@ function readAll_() {
         updatedAt: toIso_(row[8]),
         ownerId: String(row[9] || ''),
         views: parseViews_(row[10]),
-        likeIds: parseLikeIds_(row[11])
+        likeIds: parseLikeIds_(row[11]),
+        type: parseType_(row[12]),
+        forumKind: parseType_(row[12]) === '포럼' ? parseForumKind_(row[13]) : ''
       };
     });
 
@@ -1899,22 +1966,32 @@ function mergeAndSave_(payload, member) {
 
   (Array.isArray(payload.items) ? payload.items : []).slice(0, MAX_ITEMS).forEach(function (raw) {
     if (!raw || !raw.id) return;
+    var existing = itemMap[cleanText_(raw.id, 100)];
+    var type = raw.type !== undefined ? parseType_(raw.type) : (existing ? existing.type : '자료');
+    var forumKind = type === '포럼'
+      ? (raw.forumKind !== undefined ? parseForumKind_(raw.forumKind)
+        : (existing ? parseForumKind_(existing.forumKind) : '질문'))
+      : '';
     var item = {
       id: cleanText_(raw.id, 100),
       title: cleanText_(raw.title, 200) || '제목 없음',
-      url: cleanUrl_(raw.url),
-      subjects: parseSubjects_(raw.subjects !== undefined ? raw.subjects : raw.subject),
-      purposes: (Array.isArray(raw.purposes) ? raw.purposes : [])
-        .map(function (p) { return cleanText_(p, 50); }).filter(Boolean).slice(0, 10),
-      note: cleanText_(raw.note, 2000),
+      url: type === '포럼' ? '' : cleanUrl_(raw.url),
+      subjects: type === '포럼' ? ['기타']
+        : parseSubjects_(raw.subjects !== undefined ? raw.subjects : raw.subject),
+      purposes: type === '포럼' ? []
+        : (Array.isArray(raw.purposes) ? raw.purposes : [])
+          .map(function (p) { return cleanText_(p, 50); }).filter(Boolean).slice(0, 10),
+      // 포럼 본문은 메모 필드를 길게 쓴다 (줄바꿈 유지).
+      note: cleanText_(raw.note, type === '포럼' ? 10000 : 2000),
       author: cleanText_(raw.author, 50),
       createdAt: toIso_(raw.createdAt) || new Date().toISOString(),
       updatedAt: toIso_(raw.updatedAt) || new Date().toISOString(),
       ownerId: '',
       views: 0,
-      likeIds: []
+      likeIds: [],
+      type: type,
+      forumKind: forumKind
     };
-    var existing = itemMap[item.id];
     if (existing) {
       // 기존 글은 본인/관리자만 수정할 수 있고, ownerId는 클라이언트가 바꿀 수 없다.
       if (!canEditItem_(existing)) return;
@@ -1983,6 +2060,7 @@ function mergeAndSave_(payload, member) {
   var liveCategoryNames = {};
   mergedCategories.forEach(function (c) { liveCategoryNames[c.name] = true; });
   mergedItems.forEach(function (item) {
+    if (item.type === '포럼') return;
     var kept = (item.subjects || []).filter(function (name) {
       return liveCategoryNames[name] || !tombstones['category:' + name];
     });
@@ -1993,7 +2071,8 @@ function mergeAndSave_(payload, member) {
   writeRows_(SHEET_ITEMS, ITEM_HEADERS, mergedItems.map(function (item) {
     return [item.id, item.title, item.url, JSON.stringify(item.subjects), JSON.stringify(item.purposes),
       item.note, item.author, item.createdAt, item.updatedAt, item.ownerId || '',
-      item.views || 0, JSON.stringify(item.likeIds || [])];
+      item.views || 0, JSON.stringify(item.likeIds || []),
+      item.type || '자료', item.forumKind || ''];
   }));
   writeRows_(SHEET_CATEGORIES, CATEGORY_HEADERS, mergedCategories.map(function (c) {
     return [c.name, c.color, c.updatedAt || ''];
@@ -2416,7 +2495,7 @@ function handleEngagementAction_(payload, member) {
   var ids = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 1).getValues() : [];
   for (var i = 0; i < ids.length; i++) {
     if (String(ids[i][0]) === itemId) {
-      var range = sheet.getRange(i + 2, ITEM_HEADERS.length - 1, 1, 2);
+      var range = sheet.getRange(i + 2, 11, 1, 2); // 조회수(11열)·좋아요(12열)
       range.setNumberFormat('@');
       range.setValues([[item.views, JSON.stringify(item.likeIds)]]);
       break;
@@ -2562,7 +2641,11 @@ function handleCommentAction_(payload) {
         deletedCategories: [],
         comments: [],
         commentItemId: null,
-        featuredId: null
+        featuredId: null,
+        boardTab: '자료', // '자료' | '포럼'
+        forumFeaturedId: null,
+        formType: '자료',
+        formForumKind: '질문'
       };
 
       const syncQueue = {
@@ -2726,14 +2809,23 @@ function handleCommentAction_(payload) {
         const rawSubjects = parseSubjectsValue(raw?.subjects !== undefined ? raw.subjects : raw?.subject);
         const validSubjects = rawSubjects.filter(name => state.categories.some(c => c.name === name));
         const subjects = validSubjects.length > 0 ? validSubjects : ['기타'];
+        const type = String(raw?.type || '').trim() === '포럼' ? '포럼' : '자료';
+        const forumKind = type === '포럼'
+          ? (['질문', '후기', '토론'].includes(String(raw?.forumKind || '').trim())
+            ? String(raw.forumKind).trim() : '질문')
+          : '';
 
         return {
           id: raw?.id ? String(raw.id) : `imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${idx}`,
           title: String(raw?.title || '제목 없음').trim() || '제목 없음',
-          url: String(raw?.url || '').trim(),
+          url: type === '포럼' ? '' : String(raw?.url || '').trim(),
           subjects,
-          purposes: purposes.length > 0 ? purposes : ['바로 사용'],
-          note: String(raw?.note || '').trim(),
+          purposes: type === '포럼' ? [] : (purposes.length > 0 ? purposes : ['바로 사용']),
+          // 포럼 본문은 줄바꿈을 그대로 둔다.
+          note: type === '포럼' ? String(raw?.note || '').replace(/\r\n/g, '\n') : String(raw?.note || '').trim(),
+          type,
+          forumKind,
+          commentCount: Math.max(0, Math.floor(Number(raw?.commentCount)) || 0),
           author: String(raw?.author || '').trim() || '익명',
           ownerId: String(raw?.ownerId || ''),
           views: Math.max(0, Math.floor(Number(raw?.views)) || 0),
@@ -3209,26 +3301,35 @@ function handleCommentAction_(payload) {
       function getFilteredAndSortedItems() {
         const q = state.searchQuery.trim().toLowerCase();
 
+        const forumTab = state.boardTab === '포럼';
         const filtered = state.items.filter(item => {
-          if (state.selectedSubject !== '전체' && !itemSubjects(item).includes(state.selectedSubject)) {
-            return false;
-          }
-          if (state.selectedPurpose !== '전체' && !(item.purposes || []).includes(state.selectedPurpose)) {
-            return false;
-          }
-          if (state.missingUrlOnly && !isGuest() && String(item.url || '').trim()) {
-            return false;
+          if (isForumItem(item) !== forumTab) return false;
+          if (!forumTab) {
+            if (state.selectedSubject !== '전체' && !itemSubjects(item).includes(state.selectedSubject)) {
+              return false;
+            }
+            if (state.selectedPurpose !== '전체' && !(item.purposes || []).includes(state.selectedPurpose)) {
+              return false;
+            }
+            if (state.missingUrlOnly && !isGuest() && String(item.url || '').trim()) {
+              return false;
+            }
           }
           if (q) {
-            const haystack = [
-              item.title,
-              item.author || '',
-              ...itemSubjects(item),
-              ...(item.purposes || []),
-              item.note || '',
-              item.url || ''
-            ].join(' ').toLowerCase();
-            if (!haystack.includes(q)) return false;
+            // guest 포럼 검색은 제목·분류만 (본문·작성자 제외)
+            const haystack = forumTab
+              ? (isGuest()
+                ? [item.title, forumKindLabel(item)]
+                : [item.title, forumKindLabel(item), item.author || '', item.note || ''])
+              : [
+                  item.title,
+                  item.author || '',
+                  ...itemSubjects(item),
+                  ...(item.purposes || []),
+                  item.note || '',
+                  item.url || ''
+                ];
+            if (!haystack.join(' ').toLowerCase().includes(q)) return false;
           }
           return true;
         });
@@ -3260,11 +3361,11 @@ function handleCommentAction_(payload) {
         const missingEl = document.getElementById('stat-missing-url');
         const sortCountEl = document.getElementById('sort-result-count');
 
-        if (totalEl) totalEl.textContent = String(state.items.length);
+        if (totalEl) totalEl.textContent = String(state.items.filter(i => !isForumItem(i)).length);
         if (filteredEl) filteredEl.textContent = String(filteredCount);
         if (sortCountEl) sortCountEl.textContent = String(filteredCount);
         if (missingEl) {
-          const missingCount = state.items.filter(i => !String(i.url || '').trim()).length;
+          const missingCount = state.items.filter(i => !isForumItem(i) && !String(i.url || '').trim()).length;
           missingEl.textContent = String(missingCount);
         }
         const guest = isGuest();
@@ -3395,11 +3496,11 @@ function handleCommentAction_(payload) {
             data-action="select-subject"
             data-subject="전체"
             class="toc-cat-tab ${allActive ? 'on' : ''}"
-          >전체<span class="toc-cat-count">${state.items.length}</span></button>
+          >전체<span class="toc-cat-count">${state.items.filter(i => !isForumItem(i)).length}</span></button>
         `;
 
         const categoryTabsHtml = visibleCategories.map(cat => {
-          const count = state.items.filter(i => itemSubjects(i).includes(cat.name)).length;
+          const count = state.items.filter(i => !isForumItem(i) && itemSubjects(i).includes(cat.name)).length;
           const isActive = state.selectedSubject === cat.name;
           return `
             <button
@@ -3424,7 +3525,7 @@ function handleCommentAction_(payload) {
         if (!container) return;
 
         const purposeSet = new Set();
-        state.items.forEach(item => {
+        state.items.filter(i => !isForumItem(i)).forEach(item => {
           (item.purposes || []).forEach(p => {
             if (p && p.trim()) purposeSet.add(p.trim());
           });
@@ -3449,7 +3550,72 @@ function handleCommentAction_(payload) {
         }).join('');
       }
 
+      function isForumItem(item) { return item && item.type === '포럼'; }
+      function forumKindClass(kind) {
+        return kind === '후기' ? 'r' : (kind === '토론' ? 'd' : 'q');
+      }
+      function forumKindLabel(item) {
+        return ['질문', '후기', '토론'].includes(item?.forumKind) ? item.forumKind : '질문';
+      }
+
+      // 자료 공유 | 포럼 탭 상태와 탭별 화면 요소
+      function renderBoardTabs() {
+        const forum = state.boardTab === '포럼';
+        const shareCount = state.items.filter(i => !isForumItem(i)).length;
+        const forumCount = state.items.length - shareCount;
+        const tabShare = document.getElementById('tab-share');
+        const tabForum = document.getElementById('tab-forum');
+        if (tabShare) {
+          tabShare.classList.toggle('on', !forum);
+          tabShare.setAttribute('aria-selected', forum ? 'false' : 'true');
+        }
+        if (tabForum) {
+          tabForum.classList.toggle('on', forum);
+          tabForum.setAttribute('aria-selected', forum ? 'true' : 'false');
+        }
+        const shareCountEl = document.getElementById('tab-share-count');
+        const forumCountEl = document.getElementById('tab-forum-count');
+        if (shareCountEl) shareCountEl.textContent = String(shareCount);
+        if (forumCountEl) forumCountEl.textContent = String(forumCount);
+        const hint = document.getElementById('board-tab-hint');
+        if (hint) hint.textContent = forum ? '질문 · 후기 · 토론' : '앱 링크를 나누는 곳';
+        // 카테고리·태그·통계·일괄 등록은 자료 탭에서만
+        const filterPanel = document.getElementById('filter-panel');
+        if (filterPanel) filterPanel.classList.toggle('hidden', forum);
+        const statCards = document.getElementById('stat-cards');
+        if (statCards) statCards.classList.toggle('hidden', forum);
+        const searchWrap = document.getElementById('search-box-wrap');
+        if (searchWrap) searchWrap.classList.toggle('wide', forum);
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) {
+          searchInput.placeholder = forum
+            ? '제목, 종류, 작성자, 본문으로 검색...'
+            : '제목, 카테고리, 태그, 공유한 선생님, 메모, URL로 검색...';
+        }
+        const addLabel = document.getElementById('btn-open-add-label');
+        if (addLabel) addLabel.textContent = forum ? '새 글 쓰기' : '새 글 공유';
+        const bulkBtn = document.getElementById('btn-open-bulk');
+        if (bulkBtn) bulkBtn.classList.toggle('hidden', forum || isGuest());
+        const emptyTitle = document.getElementById('empty-title');
+        const emptyDesc = document.getElementById('empty-desc');
+        const emptyAdd = document.getElementById('btn-empty-add');
+        if (emptyTitle) emptyTitle.textContent = forum ? '아직 포럼 글이 없습니다' : '표시할 글이 없습니다';
+        if (emptyDesc) {
+          emptyDesc.textContent = forum
+            ? '궁금한 것, 써본 후기, 같이 얘기하고 싶은 것을 첫 글로 올려 보세요.'
+            : '검색어나 필터 조건을 바꾸거나, 만든 수업 도구와 노하우를 첫 글로 공유해 보세요.';
+        }
+        if (emptyAdd) emptyAdd.textContent = forum ? '새 글 쓰기' : '새 글 공유';
+      }
+
+      function setBoardTab(tab) {
+        state.boardTab = tab === '포럼' ? '포럼' : '자료';
+        renderAll();
+      }
+
       function commentCountOf(item) {
+        // guest는 댓글 목록이 없으므로 서버가 준 댓글수를 쓴다.
+        if (isGuest()) return Math.max(0, Math.floor(Number(item.commentCount)) || 0);
         return state.comments.filter(c => c.itemId === item.id).length;
       }
 
@@ -3520,10 +3686,12 @@ function handleCommentAction_(payload) {
         return `<button type="button" data-action="toggle-like" data-id="${escapeHtml(item.id)}" aria-pressed="${liked}" title="좋아요" class="like-btn ${liked ? 'liked' : ''}"><i data-lucide="heart" class="w-4 h-4"></i><span>좋아요 ${itemCount(item, 'likes')}</span></button>`;
       }
 
-      function countsHtml(item, guestView) {
+      function countsHtml(item, guestView, commentAsCount = false) {
         const parts = [likeButtonHtml(item),
           `<span class="toc-count"><i data-lucide="eye" class="w-4 h-4"></i><span>조회 ${itemCount(item, 'views')}</span></span>`];
-        if (!guestView) {
+        if (commentAsCount) {
+          parts.push(`<span class="toc-count"><i data-lucide="message-circle" class="w-4 h-4"></i><span>댓글 ${commentCountOf(item)}</span></span>`);
+        } else if (!guestView) {
           parts.push(`<button type="button" data-action="open-comments" data-id="${escapeHtml(item.id)}" class="like-btn"><i data-lucide="message-circle" class="w-4 h-4"></i><span>댓글 ${commentCountOf(item)}</span></button>`);
         }
         return parts.join('');
@@ -3574,6 +3742,95 @@ function handleCommentAction_(payload) {
         }
       }
 
+      // 포럼 대표 글 아래 인라인 댓글 (기존 댓글 모달도 그대로 유지)
+      function forumCommentsHtml(item) {
+        const member = getCurrentMember();
+        const comments = state.comments.filter(c => c.itemId === item.id);
+        const listHtml = comments.length === 0
+          ? '<p class="forum-comment-empty">아직 댓글이 없어요.</p>'
+          : comments.map(c => {
+              const canDelete = member && (c.memberId === member.id || member.role === 'admin');
+              const name = c.nickname || c.memberId || '익명';
+              return `<div class="forum-comment">
+                <div class="forum-avatar">${escapeHtml(String(name).charAt(0) || '?')}</div>
+                <div class="forum-comment-main">
+                  <div class="forum-comment-head"><b>${escapeHtml(name)}</b><span class="forum-comment-time">${escapeHtml(formatDateShort(c.createdAt))}</span></div>
+                  <p class="forum-comment-text">${escapeHtml(c.content)}</p>
+                </div>
+                ${canDelete ? `<button type="button" data-action="delete-comment" data-id="${escapeHtml(c.id)}" class="forum-comment-del" title="댓글 삭제"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+              </div>`;
+            }).join('');
+        return `<section class="forum-comments" aria-label="댓글">
+          <h3>댓글 <span class="forum-comments-count">${comments.length}</span></h3>
+          <div>${listHtml}</div>
+          <form id="forum-comment-form" class="forum-comment-form">
+            <input type="text" id="forum-comment-input" maxlength="500" placeholder="댓글을 남겨 보세요" autocomplete="off" class="forum-comment-input" />
+            <button type="submit" class="forum-comment-submit">등록</button>
+          </form>
+        </section>`;
+      }
+
+      function renderForumCards(grid, list, guestView, draftComment) {
+        let featured = list.find(item => item.id === state.forumFeaturedId) || list[0];
+        state.forumFeaturedId = featured.id;
+        const isRankSort = ['likes', 'views', 'comments'].includes(state.sortBy) && state.sortOrder === 'desc';
+        const kind = forumKindLabel(featured);
+        const dateLabel = `${featured.createdAt && featured.updatedAt && featured.createdAt !== featured.updatedAt ? '수정' : '등록'} ${formatDateShort(featured.updatedAt || featured.createdAt)}`;
+        const editHtml = canEditItem(featured)
+          ? `<span class="toc-edit-row"><button type="button" data-action="edit-item" data-id="${escapeHtml(featured.id)}" class="toc-sub-btn" title="수정"><i data-lucide="pencil" class="w-3.5 h-3.5"></i><span>수정</span></button><button type="button" data-action="delete-item" data-id="${escapeHtml(featured.id)}" class="toc-sub-btn" title="삭제"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>삭제</span></button></span>`
+          : '';
+        // guest는 제목·분류·수만. 본문·댓글·작성자는 로그인 후에만.
+        const featuredHtml = `
+          <article class="toc-feature" data-featured-id="${escapeHtml(featured.id)}">
+            <span class="forum-kind ${forumKindClass(kind)}">${escapeHtml(kind)}</span>
+            <h2>${escapeHtml(featured.title)}</h2>
+            ${guestView ? '' : `<div class="toc-meta"><span>${escapeHtml(featured.author || '익명')}</span><span>${escapeHtml(dateLabel)}</span></div>`}
+            ${guestView ? '' : (featured.note ? `<div class="forum-body">${escapeHtml(featured.note)}</div>` : '')}
+            <div class="toc-counts">${countsHtml(featured, guestView, true)}</div>
+            ${editHtml}
+            ${guestView ? '' : forumCommentsHtml(featured)}
+          </article>`;
+
+        const listHtml = list.map((item, idx) => {
+          const rankHtml = isRankSort && idx < 3 ? `<span class="toc-rank">${idx + 1}위</span>` : '';
+          const no = String(idx + 1).padStart(2, '0');
+          const itemKind = forumKindLabel(item);
+          return `
+            <div class="toc-item ${item.id === featured.id ? 'on' : ''}" data-action="select-feature" data-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-label="${escapeHtml(item.title)}">
+              <span class="toc-no">${no}${rankHtml}</span>
+              <span>
+                <span class="forum-kind ${forumKindClass(itemKind)}">${escapeHtml(itemKind)}</span>
+                <span class="toc-title">${escapeHtml(item.title)}</span>
+                <span class="toc-item-counts" style="justify-content:flex-start;margin-top:8px">${countsHtml(item, guestView, true)}</span>
+              </span>
+              <span class="toc-item-meta">${guestView ? '' : `${escapeHtml(item.author || '익명')}<br>${escapeHtml(formatDateShort(item.updatedAt || item.createdAt))}`}</span>
+            </div>`;
+        }).join('');
+
+        grid.innerHTML = `<div class="toc-layout">${featuredHtml}<div class="toc-list">${listHtml}</div></div>`;
+        refreshIcons(grid);
+        if (draftComment) {
+          const input = document.getElementById('forum-comment-input');
+          if (input) input.value = draftComment;
+        }
+      }
+
+      // 목차 선택: 포럼은 대표 글 교체 + 조회수 증가(로그인 시)
+      function selectFeature(itemId) {
+        if (state.boardTab === '포럼') {
+          const changed = state.forumFeaturedId !== itemId;
+          state.forumFeaturedId = itemId;
+          renderCards();
+          if (changed && !isGuest()) recordView(itemId);
+        } else {
+          state.featuredId = itemId;
+          renderCards();
+        }
+        if (window.innerWidth < 900) {
+          document.querySelector('.toc-feature')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
       function renderCards() {
         const grid = document.getElementById('cards-grid');
         const emptyState = document.getElementById('empty-state');
@@ -3593,6 +3850,11 @@ function handleCommentAction_(payload) {
         grid.classList.remove('hidden');
 
         const guestView = isGuest();
+        if (state.boardTab === '포럼') {
+          const draftComment = document.getElementById('forum-comment-input')?.value || '';
+          renderForumCards(grid, list, guestView, draftComment);
+          return;
+        }
         let featured = list.find(item => item.id === state.featuredId) || list[0];
         state.featuredId = featured.id;
 
@@ -3669,6 +3931,7 @@ function handleCommentAction_(payload) {
       }
 
       function renderAll() {
+        renderBoardTabs();
         renderSubjectChips();
         renderSubjectTabs();
         renderPurposeTags();
@@ -3691,7 +3954,7 @@ function handleCommentAction_(payload) {
 
         container.innerHTML = state.categories.map((cat, idx) => {
           const style = COLOR_PALETTE[cat.color] || COLOR_PALETTE.slate;
-          const count = state.items.filter(i => itemSubjects(i).includes(cat.name)).length;
+          const count = state.items.filter(i => !isForumItem(i) && itemSubjects(i).includes(cat.name)).length;
           const isProtected = cat.name === '기타';
           const isFirst = idx === 0;
           const isLast = idx === state.categories.length - 1;
@@ -4005,7 +4268,18 @@ function handleCommentAction_(payload) {
         openModal('confirm-modal');
       }
 
+      function renderForumKindChips() {
+        const container = document.getElementById('forum-kind-chips');
+        if (!container) return;
+        container.innerHTML = ['질문', '후기', '토론'].map(kind => `
+          <button type="button" data-action="select-forum-kind" data-kind="${kind}"
+            aria-pressed="${state.formForumKind === kind}"
+            class="forum-kind-chip ${forumKindClass(kind)} ${state.formForumKind === kind ? 'on' : ''}">${kind}</button>
+        `).join('');
+      }
+
       function updateAutoClassifyBanner() {
+        if (state.formType === '포럼') return;
         const title = document.getElementById('item-title').value.trim();
         const url = document.getElementById('item-url').value.trim();
         const note = document.getElementById('item-note').value.trim();
@@ -4043,7 +4317,27 @@ function handleCommentAction_(payload) {
         if (!requireLogin()) return;
         renderSubjectChips();
         const isEdit = Boolean(item);
-        document.getElementById('item-modal-title').textContent = isEdit ? '글 수정' : '새 글 공유';
+        // 수정은 글 종류를 따르고, 새 글은 현재 탭을 따른다.
+        state.formType = isEdit ? (isForumItem(item) ? '포럼' : '자료') : state.boardTab;
+        state.formForumKind = isEdit ? forumKindLabel(item) : '질문';
+        const forum = state.formType === '포럼';
+        renderForumKindChips();
+        document.getElementById('forum-kind-row').classList.toggle('hidden', !forum);
+        ['item-author-wrap', 'item-url-wrap', 'item-subjects-wrap', 'item-purposes-wrap'].forEach(id => {
+          document.getElementById(id).classList.toggle('hidden', forum);
+        });
+        document.getElementById('item-note-label').textContent = forum
+          ? '본문' : '설명 / 활용 팁 / 피드백 받고 싶은 점';
+        const noteEl = document.getElementById('item-note');
+        noteEl.rows = forum ? 8 : 3;
+        noteEl.placeholder = forum
+          ? '궁금한 것, 써본 후기, 같이 얘기하고 싶은 것을 적어 주세요.'
+          : '어떤 수업·업무에 쓰면 좋은지, 어떻게 만들었는지 간단히 적어주세요.';
+        document.getElementById('item-title').placeholder = forum
+          ? '예: 웹보드 수업에서 써보신 분?'
+          : '예: 분수 피자 게임, 가정통신문 자동 작성기';
+        document.getElementById('item-modal-title').textContent = isEdit
+          ? '글 수정' : (forum ? '새 글 쓰기' : '새 글 공유');
         document.getElementById('item-id').value = isEdit ? item.id : '';
         document.getElementById('item-title').value = isEdit ? item.title : '';
         document.getElementById('item-url').value = isEdit ? (item.url || '') : '';
@@ -4161,7 +4455,7 @@ function handleCommentAction_(payload) {
 
         const existingUrlSet = new Set();
         const existingTitleSet = new Set();
-        state.items.forEach(item => {
+        state.items.filter(i => !isForumItem(i)).forEach(item => {
           const uk = normalizeUrlKey(item.url);
           const tk = normalizeTitleKey(item.title);
           if (uk) existingUrlSet.add(uk);
@@ -4303,6 +4597,8 @@ function handleCommentAction_(payload) {
       // =========================================================================
       function bindEvents() {
         // 상단 주요 버튼
+        document.getElementById('tab-share').addEventListener('click', () => setBoardTab('자료'));
+        document.getElementById('tab-forum').addEventListener('click', () => setBoardTab('포럼'));
         document.getElementById('btn-open-add').addEventListener('click', () => openItemModal(null));
         document.getElementById('btn-empty-add').addEventListener('click', () => openItemModal(null));
         document.getElementById('btn-open-bulk').addEventListener('click', () => {
@@ -4517,12 +4813,14 @@ function handleCommentAction_(payload) {
           state.missingUrlOnly = false;
           state.searchQuery = '';
           state.featuredId = null;
+          state.forumFeaturedId = null;
           searchInput.value = '';
           clearSearchBtn.classList.add('hidden');
           renderAll();
         };
         document.getElementById('btn-reset-filters').addEventListener('click', resetAllFilters);
         document.getElementById('btn-home').addEventListener('click', () => {
+          state.boardTab = '자료';
           resetAllFilters();
           window.scrollTo(0, 0);
         });
@@ -4583,15 +4881,24 @@ function handleCommentAction_(payload) {
           e.preventDefault();
           const id = document.getElementById('item-id').value.trim();
           const title = document.getElementById('item-title').value.trim();
-          const urlRaw = document.getElementById('item-url').value.trim();
+          const forum = state.formType === '포럼';
+          const urlRaw = forum ? '' : document.getElementById('item-url').value.trim();
           const url = urlRaw && !/^[a-z][a-z0-9+.-]*:/i.test(urlRaw) ? `https://${urlRaw}` : urlRaw;
-          const note = document.getElementById('item-note').value.trim();
-          const subjects = (!id && !state.categoryTouched && title)
-            ? [classifyContent(title, url, note).subject]
-            : (state.formSubjects.length > 0 ? [...state.formSubjects] : ['기타']);
-          const purposesInput = document.getElementById('item-purposes').value.trim();
-          const authorInput = document.getElementById('item-author').value.trim();
-          const author = authorInput || '익명';
+          // 포럼 본문은 줄바꿈 유지, 자료 설명은 기존대로 다듬는다.
+          const note = forum
+            ? document.getElementById('item-note').value.replace(/\r\n/g, '\n').trim()
+            : document.getElementById('item-note').value.trim();
+          const subjects = forum
+            ? ['기타']
+            : ((!id && !state.categoryTouched && title)
+              ? [classifyContent(title, url, note).subject]
+              : (state.formSubjects.length > 0 ? [...state.formSubjects] : ['기타']));
+          const purposesInput = forum ? '' : document.getElementById('item-purposes').value.trim();
+          const authorInput = forum ? '' : document.getElementById('item-author').value.trim();
+          const prevItem = id ? state.items.find(item => item.id === id) : null;
+          const author = forum
+            ? ((prevItem && prevItem.author) || (getCurrentMember() || {}).nickname || getSavedAuthor() || '익명')
+            : (authorInput || '익명');
 
           if (!title) {
             showToast('제목을 입력해 주세요.', 'warning');
@@ -4599,9 +4906,11 @@ function handleCommentAction_(payload) {
           }
           if (authorInput) saveAuthor(authorInput);
 
-          const parsedPurposes = purposesInput
-            ? purposesInput.split(',').map(p => p.trim()).filter(Boolean)
-            : classifyContent(title, url, note).purposes;
+          const parsedPurposes = forum
+            ? []
+            : (purposesInput
+              ? purposesInput.split(',').map(p => p.trim()).filter(Boolean)
+              : classifyContent(title, url, note).purposes);
           const nowIso = new Date().toISOString();
 
           if (id) {
@@ -4620,7 +4929,8 @@ function handleCommentAction_(payload) {
                 JSON.stringify(itemSubjects(prev)) === JSON.stringify(subjects) &&
                 isSamePurposes &&
                 String(prev.note || '') === note &&
-                String(prev.author || '') === author;
+                String(prev.author || '') === author &&
+                (!forum || forumKindLabel(prev) === state.formForumKind);
 
               const { subject: _legacySubject, ...prevRest } = prev;
               state.items[targetIdx] = {
@@ -4631,6 +4941,8 @@ function handleCommentAction_(payload) {
                 purposes: parsedPurposes,
                 note,
                 author,
+                type: forum ? '포럼' : '자료',
+                forumKind: forum ? state.formForumKind : '',
                 createdAt: prev.createdAt || prev.updatedAt || nowIso,
                 updatedAt: isUnchanged ? (prev.updatedAt || prev.createdAt || nowIso) : nowIso
               };
@@ -4655,6 +4967,8 @@ function handleCommentAction_(payload) {
             purposes: parsedPurposes,
             note,
             author,
+            type: forum ? '포럼' : '자료',
+            forumKind: forum ? state.formForumKind : '',
             views: 0,
             likes: 0,
             likedByMe: false,
@@ -4662,10 +4976,15 @@ function handleCommentAction_(payload) {
             updatedAt: nowIso
           };
           state.items = [newItem, ...state.items];
-          state.featuredId = newItem.id;
+          if (forum) {
+            state.boardTab = '포럼';
+            state.forumFeaturedId = newItem.id;
+          } else {
+            state.featuredId = newItem.id;
+          }
           closeModal('item-modal');
           persistChanges();
-          showToast(`'${title}' 글이 공유되었습니다.`, 'success');
+          showToast(forum ? `'${title}' 글이 올라갔습니다.` : `'${title}' 글이 공유되었습니다.`, 'success');
         });
 
         // 스마트 일괄 등록
@@ -4701,6 +5020,8 @@ function handleCommentAction_(payload) {
             purposes: row.purposes,
             note: '',
             author: getSavedAuthor() || '익명',
+            type: '자료',
+            forumKind: '',
             views: 0,
             likes: 0,
             likedByMe: false,
@@ -4801,8 +5122,7 @@ function handleCommentAction_(payload) {
           const row = e.target.closest && e.target.closest('.toc-item');
           if (!row || e.target.closest('[data-action="toggle-like"], [data-action="open-comments"]')) return;
           e.preventDefault();
-          state.featuredId = row.dataset.id;
-          renderCards();
+          selectFeature(row.dataset.id);
         });
 
         // 전역 클릭 이벤트 위임 (data-close-modal, data-action)
@@ -4821,7 +5141,10 @@ function handleCommentAction_(payload) {
           if (!actionEl) return;
           const action = actionEl.dataset.action;
 
-            if (action === 'toggle-form-subject') {
+            if (action === 'select-forum-kind') {
+              state.formForumKind = actionEl.dataset.kind || '질문';
+              renderForumKindChips();
+          } else if (action === 'toggle-form-subject') {
               const name = actionEl.dataset.subject;
               if (name) {
                 state.categoryTouched = true;
@@ -4844,11 +5167,7 @@ function handleCommentAction_(payload) {
             renderCards();
             document.getElementById('board-list-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           } else if (action === 'select-feature') {
-            state.featuredId = actionEl.dataset.id;
-            renderCards();
-            if (window.innerWidth < 900) {
-              document.querySelector('.toc-feature')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            selectFeature(actionEl.dataset.id);
           } else if (action === 'toggle-like') {
             toggleLike(actionEl.dataset.id);
           } else if (action === 'open-item') {
@@ -4931,7 +5250,7 @@ function handleCommentAction_(payload) {
           } else if (action === 'delete-category') {
             const name = actionEl.dataset.name;
             if (!name || name === '기타') return;
-            const affectedCount = state.items.filter(i => itemSubjects(i).includes(name)).length;
+            const affectedCount = state.items.filter(i => !isForumItem(i) && itemSubjects(i).includes(name)).length;
             openConfirmModal(
               `'${name}' 카테고리 삭제`,
               affectedCount > 0
@@ -5497,6 +5816,29 @@ function handleCommentAction_(payload) {
 
         document.getElementById('auth-tab-login').addEventListener('click', () => setAuthTab('login'));
         document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthTab('signup'));
+
+        document.addEventListener('submit', async e => {
+          if (e.target.id !== 'forum-comment-form') return;
+          e.preventDefault();
+          if (!requireLogin()) return;
+          const input = document.getElementById('forum-comment-input');
+          const content = input ? input.value.trim() : '';
+          if (!content || !state.forumFeaturedId) return;
+          state.commentItemId = state.forumFeaturedId;
+          if (input) input.value = '';
+          try {
+            const data = await postCommentAction({ action: 'commentAdd', itemId: state.forumFeaturedId, content });
+            if (data && !data.ok) {
+              showToast(data.error || '댓글 등록에 실패했어요.', 'error');
+              const retryInput = document.getElementById('forum-comment-input');
+              if (retryInput) retryInput.value = content;
+            }
+          } catch (err) {
+            showToast('댓글 등록에 실패했어요.', 'error');
+            const retryInput = document.getElementById('forum-comment-input');
+            if (retryInput) retryInput.value = content;
+          }
+        });
 
         document.getElementById('comment-form').addEventListener('submit', async e => {
           e.preventDefault();
