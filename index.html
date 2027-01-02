@@ -428,13 +428,8 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     .toc-cat-tab:hover{color:#103E3A}
     .toc-cat-tab.on{font-weight:700;color:#103E3A;border-bottom-color:#2A7A70}
     .toc-cat-count{color:#aaaaaa;font-size:11px;margin-left:3px}
-    /* v42: 카테고리 영역별 그룹 + admin 빠른 추가·삭제 */
+    /* v45: 카테고리 가로 한 줄 흐름 + admin 빠른 추가·삭제 */
     .cat-all-row{display:flex;flex-wrap:wrap;align-items:center;width:100%}
-    .cat-groups{width:100%}
-    .cat-group{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-top:1px dotted #e3e3dd}
-    .cat-group:first-child{border-top:none}
-    .cat-group-label{flex:0 0 34px;font-size:11px;font-weight:800;letter-spacing:1px;color:#2A7A70}
-    .cat-group-tabs{display:flex;flex-wrap:wrap;align-items:center;min-width:0}
     .cat-tab-wrap{position:relative;display:inline-flex;align-items:center}
     .cat-del-btn{opacity:0;width:16px;height:16px;margin-left:-8px;margin-right:6px;border:none;background:none;color:#b3261e;font-size:13px;line-height:1;padding:0;cursor:pointer}
     .cat-tab-wrap:hover .cat-del-btn,.cat-del-btn:focus-visible{opacity:1}
@@ -1041,7 +1036,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v44</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v45</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -3645,19 +3640,6 @@ function handleCommentAction_(payload) {
         renderSubjectChips();
       }
 
-      // v42: 카테고리 영역. 새 카테고리는 기타 영역, 교과명이면 교과 영역으로 자동 배치.
-      const CATEGORY_AREAS = [
-        { label: '교과', names: ['국어', '수학', '과학', '사회', '도덕', '음악', '창체', '체육', '미술', '영어', '실과', '바른 생활', '슬기로운 생활', '즐거운 생활', '통합', '안전', '보건', '정보', '한문'] },
-        { label: '수업', names: ['수업 도구', '3D/메타버스', '게임/퀴즈', '학습자료'] },
-        { label: '업무', names: ['업무', '나이스', '학급', '업무 자동화'] },
-        { label: '제작', names: ['문서·이미지', '개발/AI', '프롬프트/노하우'] },
-        { label: '기타', names: ['기타', '질문/피드백'] }
-      ];
-      function categoryArea(name) {
-        const area = CATEGORY_AREAS.find(a => a.names.includes(name));
-        return area ? area.label : '기타';
-      }
-
       // 카테고리 삭제 공통 규칙: 글에서 해당 분류만 빠지고, 남은 분류가 없으면 기타.
       function deleteCategoryByName(name) {
         if (!name || name === '기타') return;
@@ -3770,11 +3752,7 @@ function handleCommentAction_(payload) {
             >${escapeHtml(cat.name)}<span class="toc-cat-count">${count}</span></button>${delBtn}</span>`;
         };
 
-        const groupsHtml = CATEGORY_AREAS.map(area => {
-          const catsInArea = visibleCategories.filter(cat => categoryArea(cat.name) === area.label);
-          if (catsInArea.length === 0) return '';
-          return `<div class="cat-group" data-area="${area.label}"><span class="cat-group-label">${area.label}</span><div class="cat-group-tabs">${catsInArea.map(categoryTabHtml).join('')}</div></div>`;
-        }).join('');
+        const categoryTabsHtml = visibleCategories.map(categoryTabHtml).join('');
 
         const hiddenCount = state.categories.length - visibleCategories.length;
         const moreHintHtml = hiddenCount > 0
@@ -3788,7 +3766,7 @@ function handleCommentAction_(payload) {
           ? `<span class="cat-add-form"><input type="text" id="quick-category-name" class="cat-add-input" placeholder="새 카테고리 이름" maxlength="30" value="${escapeHtml(prevQuickValue)}"><button type="button" data-action="quick-add-submit" class="cat-add-submit">추가</button><button type="button" data-action="quick-add-cancel" class="cat-add-cancel">취소</button></span>`
           : `<button type="button" data-action="quick-add-category" class="cat-add-btn" title="카테고리 바로 추가" aria-label="카테고리 바로 추가">+</button>`);
 
-        tabsEl.innerHTML = `<div class="cat-all-row">${allTabHtml}${quickAddHtml}${moreHintHtml}</div><div class="cat-groups">${groupsHtml}</div>`;
+        tabsEl.innerHTML = `<div class="cat-all-row">${allTabHtml}${quickAddHtml}${categoryTabsHtml}${moreHintHtml}</div>`;
       }
 
       function renderPurposeTags() {
