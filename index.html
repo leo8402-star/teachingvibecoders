@@ -865,7 +865,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v35</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v36</span>
     </div>
   </footer>
 
@@ -2642,6 +2642,7 @@ function handleCommentAction_(payload) {
         comments: [],
         commentItemId: null,
         featuredId: null,
+        featuredAutoDefault: true,
         boardTab: '자료', // '자료' | '포럼'
         forumFeaturedId: null,
         formType: '자료',
@@ -3633,13 +3634,22 @@ function handleCommentAction_(payload) {
         const ink = '#222222', teal = '#2A7A70', deep = '#103E3A', gray = '#b9b9b9', tint = '#eef4f2';
         let inner = '';
         if (subjects.includes('3D/메타버스') || /3d|메타버스|지형/i.test(title)) {
-          inner = `<polygon points="200,238 348,168 200,98 52,168" fill="${tint}" stroke="${ink}" stroke-width="3"/>`
-            + `<polygon points="118,176 176,86 234,176" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
-            + `<polygon points="176,86 234,176 196,176" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
-            + `<polygon points="216,186 262,116 308,186" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
-            + `<path d="M196 176 C 210 196, 186 208, 200 238" fill="none" stroke="${teal}" stroke-width="4" stroke-linecap="round"/>`
-            + `<circle cx="322" cy="62" r="17" fill="none" stroke="${teal}" stroke-width="3"/>`
-            + `<path d="M322 50 L328 68 L322 63 L316 68 Z" fill="${deep}"/>`;
+          inner = `<polygon points="200,246 356,172 200,98 44,172" fill="${tint}" stroke="${ink}" stroke-width="3"/>`
+            + `<path d="M84 196 L200 140 L316 196 M112 184 L200 140 L288 184" fill="none" stroke="${gray}" stroke-width="2"/>`
+            + `<path d="M64 208 L200 246 L336 208 M200 246 L200 196" fill="none" stroke="${gray}" stroke-width="2"/>`
+            + `<polygon points="104,182 172,74 240,182" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<polygon points="172,74 240,182 196,182" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<path d="M140 138 L204 138 M154 110 L192 110 M196 182 L172 74" fill="none" stroke="${teal}" stroke-width="2.5"/>`
+            + `<polygon points="214,192 266,110 318,192" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<polygon points="266,110 318,192 290,192" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<path d="M242 156 L292 156" stroke="${teal}" stroke-width="2.5"/>`
+            + `<path d="M196 182 C 214 202, 184 216, 200 246" fill="none" stroke="${teal}" stroke-width="7" stroke-linecap="round" opacity="0.35"/>`
+            + `<path d="M196 182 C 214 202, 184 216, 200 246" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round"/>`
+            + `<g fill="${tint}" stroke="${teal}" stroke-width="2.5"><circle cx="88" cy="214" r="10"/><circle cx="120" cy="228" r="8"/><circle cx="306" cy="220" r="9"/></g>`
+            + `<path d="M88 224 V234 M120 236 V244 M306 229 V238" stroke="${ink}" stroke-width="2.5"/>`
+            + `<circle cx="330" cy="56" r="18" fill="#ffffff" stroke="${teal}" stroke-width="3"/>`
+            + `<path d="M330 42 L337 62 L330 57 L323 62 Z" fill="${deep}"/>`
+            + `<text x="330" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="${deep}">N</text>`;
         } else if (subjects.includes('문서·이미지') || /pdf|이미지|gif|스캔/i.test(title)) {
           inner = `<rect x="44" y="84" width="128" height="128" fill="#ffffff" stroke="${ink}" stroke-width="3"/>`
             + `<circle cx="82" cy="118" r="13" fill="none" stroke="${teal}" stroke-width="3"/>`
@@ -3824,6 +3834,7 @@ function handleCommentAction_(payload) {
           if (changed && !isGuest()) recordView(itemId);
         } else {
           state.featuredId = itemId;
+          state.featuredAutoDefault = false;
           renderCards();
         }
         if (window.innerWidth < 900) {
@@ -3856,6 +3867,12 @@ function handleCommentAction_(payload) {
           return;
         }
         let featured = list.find(item => item.id === state.featuredId) || list[0];
+        // 처음 열면(사용자가 아직 고르지 않았고 필터·검색이 없으면) 대구 3d 지형도를 대표 글로
+        if (state.featuredAutoDefault && !state.searchQuery && state.selectedSubject === '전체'
+            && state.selectedPurpose === '전체' && !state.missingUrlOnly) {
+          const daegu = list.find(item => /대구/.test(String(item.title || '')) && /지형/.test(String(item.title || '')));
+          if (daegu) featured = daegu;
+        }
         state.featuredId = featured.id;
 
         const isRankSort = ['likes', 'views', 'comments'].includes(state.sortBy) && state.sortOrder === 'desc';
@@ -4813,6 +4830,7 @@ function handleCommentAction_(payload) {
           state.missingUrlOnly = false;
           state.searchQuery = '';
           state.featuredId = null;
+          state.featuredAutoDefault = true;
           state.forumFeaturedId = null;
           searchInput.value = '';
           clearSearchBtn.classList.add('hidden');
@@ -4981,6 +4999,7 @@ function handleCommentAction_(payload) {
             state.forumFeaturedId = newItem.id;
           } else {
             state.featuredId = newItem.id;
+            state.featuredAutoDefault = false;
           }
           closeModal('item-modal');
           persistChanges();
