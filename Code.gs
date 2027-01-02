@@ -30,7 +30,7 @@ var SHEET_COMMENTS = '댓글';
 var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일', '작성자아이디'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
-var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일'];
+var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일', '이름'];
 var COMMENT_HEADERS = ['id', '글id', '아이디', '이름(닉네임)', '내용', '작성일'];
 var MAX_ITEMS = 2000;
 
@@ -396,7 +396,8 @@ function readMembers_() {
         school: String(row[4] || ''),
         interest: String(row[5] || ''),
         role: String(row[6] || 'member'),
-        joinedAt: toIso_(row[7])
+        joinedAt: toIso_(row[7]),
+        name: String(row[8] || '')
       };
     });
 }
@@ -404,6 +405,7 @@ function readMembers_() {
 function publicMember_(member) {
   return {
     id: member.id,
+    name: member.name || '',
     nickname: member.nickname,
     school: member.school,
     interest: member.interest,
@@ -435,17 +437,22 @@ function handleMemberAction_(payload) {
 
   if (payload.action === 'signup') {
     var id = cleanText_(payload.id, 20);
-    var nickname = cleanText_(payload.nickname, 30);
+    var name = String(payload.name || '').trim();
+    var nickname = String(payload.nickname || '').trim();
     var password = String(payload.password || '');
     if (!/^[A-Za-z0-9_]{3,20}$/.test(id)) {
       return { ok: false, error: '아이디는 영문/숫자/_ 3~20자로 입력해 주세요.' };
     }
-    if (!nickname) return { ok: false, error: '이름(닉네임)을 입력해 주세요.' };
+    if (!name) return { ok: false, error: '이름을 입력해 주세요.' };
+    if (name.length > 20) return { ok: false, error: '이름은 20자 이내로 입력해 주세요.' };
+    if (!nickname) return { ok: false, error: '닉네임을 입력해 주세요.' };
+    if (nickname.length > 20) return { ok: false, error: '닉네임은 20자 이내로 입력해 주세요.' };
     if (password.length < 4) return { ok: false, error: '비밀번호는 4자 이상으로 입력해 주세요.' };
     if (findMember_(members, id)) return { ok: false, error: '이미 사용 중인 아이디예요.' };
     var salt = makeSalt_();
     var member = {
       id: id,
+      name: name,
       nickname: nickname,
       passwordHash: hashPassword_(salt, password),
       salt: salt,
@@ -460,7 +467,7 @@ function handleMemberAction_(payload) {
     var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, MEMBER_HEADERS.length);
     range.setNumberFormat('@');
     range.setValues([[member.id, member.nickname, member.passwordHash, member.salt,
-      member.school, member.interest, member.role, member.joinedAt]]);
+      member.school, member.interest, member.role, member.joinedAt, member.name]]);
     if (member.role === 'pending') {
       return { ok: true, pending: true, member: publicMember_(member) };
     }
@@ -495,7 +502,7 @@ function handleMemberAction_(payload) {
     }
     approveTarget.role = 'member';
     writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
-      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt];
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
     }));
     return { ok: true, members: members.map(publicMember_) };
   }
@@ -510,7 +517,7 @@ function handleMemberAction_(payload) {
     if (!target) return { ok: false, error: '해당 회원을 찾을 수 없어요.' };
     var remaining = members.filter(function (m) { return m.id !== targetId; });
     writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, remaining.map(function (m) {
-      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt];
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
     }));
     return { ok: true, members: remaining.map(publicMember_) };
   }
