@@ -67,7 +67,8 @@ function doPost(e) {
     }
     if (payload.action === 'signup' || payload.action === 'login' ||
         payload.action === 'members' || payload.action === 'deleteMember' ||
-        payload.action === 'approveMember' || payload.action === 'updateNickname') {
+        payload.action === 'approveMember' || payload.action === 'updateNickname' ||
+        payload.action === 'changePassword') {
       return jsonOutput_(handleMemberAction_(payload));
     }
     if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
@@ -538,6 +539,26 @@ function handleMemberAction_(payload) {
       return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
     }));
     return { ok: true, member: publicMemberWithToken_(meRow) };
+  }
+
+  if (payload.action === 'changePassword') {
+    var mePw = verifyAuth_(payload.auth);
+    if (!mePw) return { ok: false, error: '로그인이 필요해요.' };
+    var newPassword = String(payload.newPassword || '');
+    if (newPassword.length < 4) {
+      return { ok: false, error: '새 비밀번호는 4자 이상으로 입력해 주세요.' };
+    }
+    var pwRow = findMember_(members, mePw.id);
+    if (hashPassword_(pwRow.salt, String(payload.currentPassword || '')) !== pwRow.passwordHash) {
+      return { ok: false, error: '현재 비밀번호가 맞지 않아요.' };
+    }
+    pwRow.salt = makeSalt_();
+    pwRow.passwordHash = hashPassword_(pwRow.salt, newPassword);
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
+    }));
+    // 해시가 바뀌어 토큰도 새로 발급된다(옛 토큰은 무효).
+    return { ok: true, member: publicMemberWithToken_(pwRow) };
   }
 
   return { ok: false, error: '알 수 없는 요청이에요.' };
