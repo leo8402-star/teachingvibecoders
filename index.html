@@ -394,6 +394,9 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     .border-indigo-600{border-color:#14665c}.border-slate-900{border-color:#1d1a16}
     @media (min-width:640px){.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media (min-width:768px){.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .items-end{align-items:flex-end}
+    .mt-3{margin-top:.75rem}
+    .pt-4{padding-top:1rem}
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
@@ -481,6 +484,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
         </button>
 
         <label
+          id="label-import-json"
           class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
           title="백업된 JSON 파일 불러오기"
         >
@@ -488,6 +492,8 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           <span class="hidden sm:inline">불러오기</span>
           <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
         </label>
+
+        <div id="auth-area" class="flex flex-wrap items-center gap-2"></div>
 
         <button
           type="button"
@@ -657,7 +663,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v16</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v17</span>
     </div>
   </footer>
 
@@ -1030,6 +1036,85 @@ https://example.com/notice-maker
     </div>
   </div>
 
+
+  <!-- 모달 6: 로그인 / 회원가입 -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h2 class="text-base font-extrabold text-slate-800">동아리 회원</h2>
+        <button type="button" data-close-modal="auth-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-6 pt-4">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="auth-tab-login" class="px-3 py-2 rounded-xl text-sm font-bold border transition-colors">로그인</button>
+          <button type="button" id="auth-tab-signup" class="px-3 py-2 rounded-xl text-sm font-bold border transition-colors">회원가입</button>
+        </div>
+        <p id="auth-error" class="hidden mt-3 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"></p>
+      </div>
+
+      <form id="login-form" class="p-6 space-y-4">
+        <div>
+          <label for="login-id" class="block text-xs font-bold text-slate-700 mb-1.5">아이디</label>
+          <input type="text" id="login-id" maxlength="20" autocomplete="username" placeholder="아이디" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5">비밀번호</label>
+          <input type="password" id="login-password" autocomplete="current-password" placeholder="비밀번호" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <button type="submit" id="btn-login-submit" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">로그인</button>
+      </form>
+
+      <form id="signup-form" class="hidden p-6 space-y-4">
+        <div>
+          <label for="signup-id" class="block text-xs font-bold text-slate-700 mb-1.5">아이디 <span class="text-rose-500">*</span></label>
+          <input type="text" id="signup-id" maxlength="20" autocomplete="username" placeholder="영문/숫자/_ 3~20자" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="signup-nickname" class="block text-xs font-bold text-slate-700 mb-1.5">이름 (닉네임) <span class="text-rose-500">*</span></label>
+          <input type="text" id="signup-nickname" maxlength="30" placeholder="예: 김OO 선생님" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="signup-password" class="block text-xs font-bold text-slate-700 mb-1.5">비밀번호 <span class="text-rose-500">*</span></label>
+          <input type="password" id="signup-password" autocomplete="new-password" placeholder="4자 이상" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="signup-school" class="block text-xs font-bold text-slate-700 mb-1.5">소속학교</label>
+          <input type="text" id="signup-school" maxlength="50" placeholder="예: 경운초등학교" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="signup-interest" class="block text-xs font-bold text-slate-700 mb-1.5">관심분야</label>
+          <input type="text" id="signup-interest" maxlength="100" placeholder="예: 수업 도구, 업무 자동화" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <button type="submit" id="btn-signup-submit" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">회원가입</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 모달 7: 회원 목록 (관리자) -->
+  <div id="members-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h2 class="text-base font-extrabold text-slate-800">회원 목록</h2>
+        <button type="button" data-close-modal="members-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="flex items-end gap-2">
+          <div class="flex-1 min-w-0">
+            <label for="members-admin-password" class="block text-xs font-bold text-slate-700 mb-1.5">관리자 비밀번호</label>
+            <input type="password" id="members-admin-password" autocomplete="current-password" placeholder="관리자 비밀번호" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+          </div>
+          <button type="button" id="btn-members-load" class="shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">조회</button>
+        </div>
+        <p id="members-error" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"></p>
+        <div id="members-list" class="overflow-y-auto" style="max-height:50vh"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 컨테이너 -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1070,6 +1155,40 @@ https://example.com/notice-maker
         try {
           if (name) localStorage.setItem(AUTHOR_STORAGE_KEY, name);
         } catch (err) {}
+      }
+
+      // 로그인 프로필 (비밀번호는 저장하지 않는다)
+      const MEMBER_STORAGE_KEY = 'teacher_coding_club_member_v1';
+      function getCurrentMember() {
+        try {
+          const raw = localStorage.getItem(MEMBER_STORAGE_KEY);
+          if (!raw) return null;
+          const member = JSON.parse(raw);
+          return member && member.id ? member : null;
+        } catch (err) { return null; }
+      }
+      function saveCurrentMember(member) {
+        try {
+          if (member) localStorage.setItem(MEMBER_STORAGE_KEY, JSON.stringify(member));
+          else localStorage.removeItem(MEMBER_STORAGE_KEY);
+        } catch (err) {}
+      }
+      // guest(비로그인)는 읽기 전용. 쓰기 동작은 로그인 후에만 가능하다.
+      function isGuest() { return !getCurrentMember(); }
+      function requireLogin() {
+        if (!isGuest()) return true;
+        showToast('로그인 후 이용할 수 있어요.', 'warning');
+        openAuthModal('login');
+        return false;
+      }
+      const GUEST_HIDDEN_IDS = ['btn-open-bulk', 'btn-open-add', 'btn-export-json',
+        'label-import-json', 'btn-delete-all', 'btn-open-category-modal', 'btn-empty-add'];
+      function applyGuestGate() {
+        const guest = isGuest();
+        GUEST_HIDDEN_IDS.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', guest);
+        });
       }
       const CATEGORY_COLLAPSE_THRESHOLD = 10;
 
@@ -1121,11 +1240,12 @@ https://example.com/notice-maker
  *    - 액세스 권한: 모든 사용자
  * 4) 배포 후 나오는 웹 앱 URL(.../exec)을 게시판의 동기화 설정에 붙여넣는다.
  *
- * 저장 구조 (시트 4개가 자동 생성됨)
+ * 저장 구조 (시트 5개가 자동 생성됨)
  * - 게시글: 글 1개 = 1행
  * - 카테고리: 카테고리 1개 = 1행
  * - 삭제기록: 삭제된 글/카테고리 기록 (오래된 화면이 삭제된 글을 되살리는 것 방지)
  * - 설정: 마지막 저장 시각
+ * - 회원: 회원 1명 = 1행 (비밀번호는 솔트+SHA-256 해시로만 저장, 평문 저장 안 함)
  *
  * 여러 선생님이 동시에 올려도 서로의 글이 지워지지 않도록
  * 글 id 기준으로 병합하고, 잠금(LockService)으로 동시 저장을 직렬화한다.
@@ -1135,10 +1255,12 @@ var SHEET_ITEMS = '게시글';
 var SHEET_CATEGORIES = '카테고리';
 var SHEET_TOMBSTONES = '삭제기록';
 var SHEET_META = '설정';
+var SHEET_MEMBERS = '회원';
 
 var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
+var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일'];
 var MAX_ITEMS = 2000;
 
 function doGet() {
@@ -1160,6 +1282,10 @@ function doPost(e) {
       payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     } catch (err) {
       return jsonOutput_({ ok: false, error: 'JSON 파싱 실패' });
+    }
+    if (payload.action === 'signup' || payload.action === 'login' ||
+        payload.action === 'members' || payload.action === 'deleteMember') {
+      return jsonOutput_(handleMemberAction_(payload));
     }
     mergeAndSave_(payload);
     var result = readAll_();
@@ -1186,6 +1312,7 @@ function ensureSheets_() {
   ensureSheet_(ss, SHEET_ITEMS, ITEM_HEADERS);
   ensureSheet_(ss, SHEET_CATEGORIES, CATEGORY_HEADERS);
   ensureSheet_(ss, SHEET_TOMBSTONES, TOMBSTONE_HEADERS);
+  ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
   var meta = ensureSheet_(ss, SHEET_META, ['키', '값']);
   return { ss: ss, meta: meta };
 }
@@ -1408,6 +1535,135 @@ function mergeAndSave_(payload) {
   var metaRange = meta.getRange(2, 1, 1, 2);
   metaRange.setNumberFormat('@');
   metaRange.setValues([['updatedAt', new Date().toISOString()]]);
+}
+
+// =========================================================================
+// 회원 가입 / 로그인 (비밀번호는 솔트+SHA-256 해시로만 저장한다)
+// GET 응답에는 회원 정보가 절대 포함되지 않는다.
+// =========================================================================
+
+function hashPassword_(salt, password) {
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, salt + ':' + password, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+
+function makeSalt_() {
+  return Utilities.getUuid().replace(/-/g, '');
+}
+
+function readMembers_() {
+  ensureSheets_();
+  return readRows_(SHEET_MEMBERS, MEMBER_HEADERS.length)
+    .filter(function (row) { return String(row[0] || '').trim() !== ''; })
+    .map(function (row) {
+      return {
+        id: String(row[0]),
+        nickname: String(row[1] || ''),
+        passwordHash: String(row[2] || ''),
+        salt: String(row[3] || ''),
+        school: String(row[4] || ''),
+        interest: String(row[5] || ''),
+        role: String(row[6] || 'member'),
+        joinedAt: toIso_(row[7])
+      };
+    });
+}
+
+function publicMember_(member) {
+  return {
+    id: member.id,
+    nickname: member.nickname,
+    school: member.school,
+    interest: member.interest,
+    role: member.role,
+    joinedAt: member.joinedAt
+  };
+}
+
+function findMember_(members, id) {
+  for (var i = 0; i < members.length; i++) {
+    if (members[i].id === id) return members[i];
+  }
+  return null;
+}
+
+function verifyMember_(members, id, password) {
+  var member = findMember_(members, id);
+  if (!member) return null;
+  return hashPassword_(member.salt, String(password || '')) === member.passwordHash ? member : null;
+}
+
+function verifyAdmin_(members, payload) {
+  var admin = verifyMember_(members, cleanText_(payload.adminId, 20), payload.adminPassword);
+  return admin && admin.role === 'admin' ? admin : null;
+}
+
+function handleMemberAction_(payload) {
+  var members = readMembers_();
+
+  if (payload.action === 'signup') {
+    var id = cleanText_(payload.id, 20);
+    var nickname = cleanText_(payload.nickname, 30);
+    var password = String(payload.password || '');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(id)) {
+      return { ok: false, error: '아이디는 영문/숫자/_ 3~20자로 입력해 주세요.' };
+    }
+    if (!nickname) return { ok: false, error: '이름(닉네임)을 입력해 주세요.' };
+    if (password.length < 4) return { ok: false, error: '비밀번호는 4자 이상으로 입력해 주세요.' };
+    if (findMember_(members, id)) return { ok: false, error: '이미 사용 중인 아이디예요.' };
+    var salt = makeSalt_();
+    var member = {
+      id: id,
+      nickname: nickname,
+      passwordHash: hashPassword_(salt, password),
+      salt: salt,
+      school: cleanText_(payload.school, 50),
+      interest: cleanText_(payload.interest, 100),
+      role: id === 'admin' ? 'admin' : 'member',
+      joinedAt: new Date().toISOString()
+    };
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
+    var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, MEMBER_HEADERS.length);
+    range.setNumberFormat('@');
+    range.setValues([[member.id, member.nickname, member.passwordHash, member.salt,
+      member.school, member.interest, member.role, member.joinedAt]]);
+    return { ok: true, member: publicMember_(member) };
+  }
+
+  if (payload.action === 'login') {
+    var loggedIn = verifyMember_(members, cleanText_(payload.id, 20), payload.password);
+    if (!loggedIn) return { ok: false, error: '아이디 또는 비밀번호가 맞지 않아요.' };
+    return { ok: true, member: publicMember_(loggedIn) };
+  }
+
+  if (payload.action === 'members') {
+    if (!verifyAdmin_(members, payload)) {
+      return { ok: false, error: '관리자만 회원 목록을 볼 수 있어요.' };
+    }
+    return { ok: true, members: members.map(publicMember_) };
+  }
+
+  if (payload.action === 'deleteMember') {
+    if (!verifyAdmin_(members, payload)) {
+      return { ok: false, error: '관리자만 회원을 삭제할 수 있어요.' };
+    }
+    var targetId = cleanText_(payload.targetId, 20);
+    if (targetId === 'admin') return { ok: false, error: '관리자 계정은 삭제할 수 없어요.' };
+    var target = findMember_(members, targetId);
+    if (!target) return { ok: false, error: '해당 회원을 찾을 수 없어요.' };
+    var remaining = members.filter(function (m) { return m.id !== targetId; });
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, remaining.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt];
+    }));
+    return { ok: true, members: remaining.map(publicMember_) };
+  }
+
+  return { ok: false, error: '알 수 없는 요청이에요.' };
 }`;
 
       const SUBJECT_KEYWORDS = {
@@ -1426,7 +1682,7 @@ function mergeAndSave_(payload) {
         '자료 공유': ['학습지', '자료', '활동지', '평가', 'ppt']
       };
 
-      const modalCloseOrder = ['confirm-modal', 'sync-modal', 'category-modal', 'bulk-modal', 'item-modal'];
+      const modalCloseOrder = ['confirm-modal', 'members-modal', 'auth-modal', 'sync-modal', 'category-modal', 'bulk-modal', 'item-modal'];
 
       // =========================================================================
       // 2. 앱 상태 & 동기화 직렬화 큐
@@ -1496,7 +1752,7 @@ function mergeAndSave_(payload) {
         return trimmed.toLowerCase().replace(/\/+$/, '');
       }
 
-      const ICON_PATHS = {"search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-4.3-4.3\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "download": "<path d=\"M12 3v12m0 0 4-4m-4 4-4-4\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "upload": "<path d=\"M12 15V3m0 0 4 4m-4-4L8 7\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "trash-2": "<path d=\"M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7\"/><path d=\"M10 11v6M14 11v6\"/>", "sparkles": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z\"/><path d=\"M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z\"/>", "folder-open": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2H5.6a2 2 0 0 0-1.9 1.4L2 19h18l1.6-7.4A2 2 0 0 0 19.7 9H3V7Z\"/>", "tag": "<path d=\"M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4L12 2Z\"/><circle cx=\"7\" cy=\"7\" r=\"1.5\"/>", "arrow-up-down": "<path d=\"m8 4-4 4 4 4M4 8h16m-4 12 4-4-4-4m4 4H4\"/>", "arrow-down": "<path d=\"M12 5v14m0 0 6-6m-6 6-6-6\"/>", "chevron-up": "<path d=\"m6 15 6-6 6 6\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "cloud": "<path d=\"M17.5 19a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 12 4 4 0 0 0 6 19h11.5Z\"/>", "cloud-download": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 12v9m0 0 3-3m-3 3-3-3\"/>", "cloud-upload": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 21v-9m0 0 3 3m-3-3-3 3\"/>", "copy": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/>", "external-link": "<path d=\"M15 3h6v6M21 3l-9 9\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>", "inbox": "<path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z\"/>", "link-2": "<path d=\"M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 1 1 0 10h-2M8 12h8\"/>", "pencil": "<path d=\"M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>", "shield-alert": "<path d=\"M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z\"/><path d=\"M12 8v4m0 4h.01\"/>", "sliders-horizontal": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "calendar-plus": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4M12 13v6M9 16h6\"/>", "alert-triangle": "<path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z\"/><path d=\"M12 9v4m0 4h.01\"/>", "alert-circle": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v4m0 4h.01\"/>", "check-circle-2": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.5 2.5 5-5.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 16v-4m0-4h.01\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 3.6-6 8-6s8 2 8 6\"/>"};
+      const ICON_PATHS = {"search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-4.3-4.3\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "download": "<path d=\"M12 3v12m0 0 4-4m-4 4-4-4\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "upload": "<path d=\"M12 15V3m0 0 4 4m-4-4L8 7\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "trash-2": "<path d=\"M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7\"/><path d=\"M10 11v6M14 11v6\"/>", "sparkles": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z\"/><path d=\"M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z\"/>", "folder-open": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2H5.6a2 2 0 0 0-1.9 1.4L2 19h18l1.6-7.4A2 2 0 0 0 19.7 9H3V7Z\"/>", "tag": "<path d=\"M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4L12 2Z\"/><circle cx=\"7\" cy=\"7\" r=\"1.5\"/>", "arrow-up-down": "<path d=\"m8 4-4 4 4 4M4 8h16m-4 12 4-4-4-4m4 4H4\"/>", "arrow-down": "<path d=\"M12 5v14m0 0 6-6m-6 6-6-6\"/>", "chevron-up": "<path d=\"m6 15 6-6 6 6\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "cloud": "<path d=\"M17.5 19a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 12 4 4 0 0 0 6 19h11.5Z\"/>", "cloud-download": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 12v9m0 0 3-3m-3 3-3-3\"/>", "cloud-upload": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 21v-9m0 0 3 3m-3-3-3 3\"/>", "copy": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/>", "external-link": "<path d=\"M15 3h6v6M21 3l-9 9\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>", "inbox": "<path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z\"/>", "link-2": "<path d=\"M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 1 1 0 10h-2M8 12h8\"/>", "pencil": "<path d=\"M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>", "shield-alert": "<path d=\"M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z\"/><path d=\"M12 8v4m0 4h.01\"/>", "sliders-horizontal": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "calendar-plus": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4M12 13v6M9 16h6\"/>", "alert-triangle": "<path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z\"/><path d=\"M12 9v4m0 4h.01\"/>", "alert-circle": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v4m0 4h.01\"/>", "check-circle-2": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.5 2.5 5-5.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 16v-4m0-4h.01\"/>", "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.5 2.9-5.5 6.5-5.5s6.5 2 6.5 5.5\"/><path d=\"M16 5.2a3.5 3.5 0 0 1 0 5.6M18.5 14.9c1.9.8 3 2.5 3 5.1\"/>", "log-out": "<path d=\"M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3\"/><path d=\"m16 17 5-5-5-5M21 12H9\"/>", "user-plus": "<circle cx=\"10\" cy=\"8\" r=\"4\"/><path d=\"M2 21c0-4 3.6-6 8-6 1.5 0 2.9.3 4 .8\"/><path d=\"M19 16v6M16 19h6\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 3.6-6 8-6s8 2 8 6\"/>"};
 
       // 외부 아이콘 라이브러리 없이 인라인 SVG로 교체 (미리보기·오프라인에서도 표시)
       function refreshIcons(root) {
@@ -2272,8 +2528,16 @@ function mergeAndSave_(payload) {
           const dateLabel = `${isModified ? '수정' : '등록'} ${formatDateShort(item.updatedAt || item.createdAt)}`;
           const dateTooltip = `최초 등록: ${createdText}\n최종 수정: ${updatedText}`;
 
+          const guestView = isGuest();
           let primaryActionHtml = '';
-          if (!hasUrl) {
+          if (!hasUrl && guestView) {
+            primaryActionHtml = `
+              <div class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-50 text-slate-500 border border-slate-200 select-none">
+                <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+                <span>링크 미등록</span>
+              </div>
+            `;
+          } else if (!hasUrl) {
             primaryActionHtml = `
               <button
                 type="button"
@@ -2283,6 +2547,17 @@ function mergeAndSave_(payload) {
               >
                 <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
                 <span>링크 추가</span>
+              </button>
+            `;
+          } else if (safe && guestView) {
+            primaryActionHtml = `
+              <button
+                type="button"
+                data-action="guest-link"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-100 transition-colors"
+              >
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>열어보기</span>
               </button>
             `;
           } else if (safe) {
@@ -2327,10 +2602,10 @@ function mergeAndSave_(payload) {
                       <span class="w-1.5 h-1.5 rounded-full ${style.dot}"></span>
                       ${escapeHtml(item.subject)}
                     </span>
-                    ${!hasUrl ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">링크 미등록</span>` : ''}
-                    ${hasUrl && !safe ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">차단됨</span>` : ''}
+                    ${!hasUrl && !guestView ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">링크 미등록</span>` : ''}
+                    ${hasUrl && !safe && !guestView ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">차단됨</span>` : ''}
                   </div>
-                  <div class="flex items-center gap-1 shrink-0">
+                  ${guestView ? '' : `<div class="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       data-action="edit-item"
@@ -2349,28 +2624,28 @@ function mergeAndSave_(payload) {
                     >
                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     </button>
-                  </div>
+                  </div>`}
                 </div>
 
                 <div>
                   <h3 class="text-sm sm:text-[15px] font-extrabold text-slate-900 leading-snug group-hover:text-indigo-700 transition-colors">
                     ${escapeHtml(item.title)}
                   </h3>
-                  ${item.author ? `<p class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600"><i data-lucide="user-round" class="w-3 h-3"></i>${escapeHtml(item.author)}</p>` : ''}
-                  ${item.note ? `<p class="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+                  ${item.author && !guestView ? `<p class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600"><i data-lucide="user-round" class="w-3 h-3"></i>${escapeHtml(item.author)}</p>` : ''}
+                  ${item.note && !guestView ? `<p class="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
                 </div>
 
-                ${purposesHtml ? `<div class="flex flex-wrap gap-1">${purposesHtml}</div>` : ''}
+                ${purposesHtml && !guestView ? `<div class="flex flex-wrap gap-1">${purposesHtml}</div>` : ''}
               </div>
 
               <div class="pt-3 border-t border-slate-100 space-y-2.5">
-                <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                ${guestView ? '' : `<div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
                   <span class="inline-flex items-center gap-1 truncate" title="${escapeHtml(dateTooltip)}">
                     <i data-lucide="clock" class="w-3 h-3 shrink-0"></i>
                     <span>${escapeHtml(dateLabel)}</span>
                   </span>
                   ${hasUrl ? `<span class="font-mono text-[10px] truncate max-w-[140px]" title="${escapeHtml(rawUrl)}">${escapeHtml(rawUrl.replace(/^https?:\/\//i, ''))}</span>` : ''}
-                </div>
+                </div>`}
 
                 <div class="flex items-center gap-1.5">
                   ${primaryActionHtml}
@@ -2772,6 +3047,7 @@ function mergeAndSave_(payload) {
       }
 
       function openItemModal(item = null) {
+        if (!requireLogin()) return;
         renderSubjectSelectOptions();
         const isEdit = Boolean(item);
         document.getElementById('item-modal-title').textContent = isEdit ? '글 수정' : '새 글 공유';
@@ -2783,7 +3059,7 @@ function mergeAndSave_(payload) {
           : (state.selectedSubject !== '전체' ? state.selectedSubject : (state.categories[0]?.name || '기타'));
         document.getElementById('item-purposes').value = isEdit ? (item.purposes || []).join(', ') : '';
         document.getElementById('item-note').value = isEdit ? (item.note || '') : '';
-        document.getElementById('item-author').value = isEdit ? (item.author || getSavedAuthor()) : getSavedAuthor();
+        document.getElementById('item-author').value = isEdit ? (item.author || getSavedAuthor()) : ((getCurrentMember() || {}).nickname || getSavedAuthor());
 
         const datesInfo = document.getElementById('item-dates-info');
         if (isEdit) {
@@ -3037,6 +3313,7 @@ function mergeAndSave_(payload) {
         document.getElementById('btn-open-add').addEventListener('click', () => openItemModal(null));
         document.getElementById('btn-empty-add').addEventListener('click', () => openItemModal(null));
         document.getElementById('btn-open-bulk').addEventListener('click', () => {
+          if (!requireLogin()) return;
           document.getElementById('bulk-input').value = '';
           document.getElementById('chk-bulk-skip-duplicates').checked = true;
           document.getElementById('chk-bulk-auto-add-cat').checked = true;
@@ -3044,6 +3321,7 @@ function mergeAndSave_(payload) {
           openModal('bulk-modal');
         });
         document.getElementById('btn-open-category-modal').addEventListener('click', () => {
+          if (!requireLogin()) return;
           state.editingCategoryIndex = null;
           state.editingCategoryName = '';
           renderColorSwatches();
@@ -3081,6 +3359,7 @@ function mergeAndSave_(payload) {
 
         // JSON 백업 내보내기 (URL 지연 해제로 모바일/Safari 안정화)
         document.getElementById('btn-export-json').addEventListener('click', () => {
+          if (!requireLogin()) return;
           const payload = JSON.stringify({
             exportedAt: new Date().toISOString(),
             categories: state.categories,
@@ -3102,6 +3381,7 @@ function mergeAndSave_(payload) {
         // JSON 백업 불러오기 (확인 모달 거쳐 덮어쓰기)
         const importInput = document.getElementById('input-import-json');
         importInput.addEventListener('change', e => {
+          if (!requireLogin()) { importInput.value = ''; return; }
           const file = e.target.files?.[0];
           if (!file) return;
 
@@ -3170,6 +3450,7 @@ function mergeAndSave_(payload) {
 
         // 전체 삭제
         document.getElementById('btn-delete-all').addEventListener('click', () => {
+          if (!requireLogin()) return;
           if (state.items.length === 0) {
             showToast('삭제할 글이 없습니다.', 'info');
             return;
@@ -3495,12 +3776,16 @@ function mergeAndSave_(payload) {
             renderPurposeTags();
             renderCards();
             document.getElementById('board-list-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (action === 'guest-link') {
+            requireLogin();
           } else if (action === 'copy-url') {
+            if (!requireLogin()) return;
             copyToClipboard(actionEl.dataset.url || '', '링크가 클립보드에 복사되었습니다.');
           } else if (action === 'edit-item') {
             const target = state.items.find(i => i.id === actionEl.dataset.id);
             if (target) openItemModal(target);
           } else if (action === 'delete-item') {
+            if (!requireLogin()) return;
             const target = state.items.find(i => i.id === actionEl.dataset.id);
             if (!target) return;
             openConfirmModal(
@@ -3630,6 +3915,229 @@ function mergeAndSave_(payload) {
         });
       }
 
+
+      // =========================================================================
+      // 회원 가입 / 로그인
+      // =========================================================================
+      async function callMemberApi(payload) {
+        const apiUrl = getApiUrl();
+        if (!apiUrl) throw new Error('저장소가 아직 연결되지 않았어요.');
+        let response;
+        try {
+          response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err) {
+          throw new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+        }
+        let data = null;
+        try { data = await response.json(); } catch (err) {}
+        if (!data || typeof data.ok !== 'boolean') {
+          throw new Error('서버 응답을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        }
+        return data;
+      }
+
+      function renderAuthArea() {
+        const area = document.getElementById('auth-area');
+        if (!area) return;
+        const member = getCurrentMember();
+        const btnCls = 'inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors';
+        if (!member) {
+          area.innerHTML =
+            '<span class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200"><i data-lucide="user-round" class="w-3.5 h-3.5 shrink-0"></i><span>guest</span></span>' +
+            `<button type="button" id="btn-open-auth" class="${btnCls}"><i data-lucide="user-round" class="w-3.5 h-3.5"></i><span>로그인 / 회원가입</span></button>`;
+        } else {
+          const adminBadge = member.role === 'admin'
+            ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white shrink-0">관리자</span>'
+            : '';
+          const membersBtn = member.role === 'admin'
+            ? `<button type="button" id="btn-open-members" class="${btnCls}"><i data-lucide="users" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">회원 목록</span></button>`
+            : '';
+          area.innerHTML =
+            `<span class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70"><i data-lucide="user-round" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">${escapeHtml(member.nickname || member.id)}</span>${adminBadge}</span>` +
+            membersBtn +
+            `<button type="button" id="btn-logout" class="${btnCls}"><i data-lucide="log-out" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">로그아웃</span></button>`;
+        }
+        refreshIcons(area);
+        applyGuestGate();
+        const openAuthBtn = document.getElementById('btn-open-auth');
+        if (openAuthBtn) openAuthBtn.addEventListener('click', () => openAuthModal('login'));
+        const openMembersBtn = document.getElementById('btn-open-members');
+        if (openMembersBtn) openMembersBtn.addEventListener('click', openMembersModal);
+        const logoutBtn = document.getElementById('btn-logout');
+        if (logoutBtn) logoutBtn.addEventListener('click', () => {
+          saveCurrentMember(null);
+          renderAuthArea();
+          renderAll();
+          showToast('로그아웃했어요.', 'info');
+        });
+      }
+
+      function setAuthTab(tab) {
+        const isLogin = tab === 'login';
+        document.getElementById('login-form').classList.toggle('hidden', !isLogin);
+        document.getElementById('signup-form').classList.toggle('hidden', isLogin);
+        const activeCls = 'px-3 py-2 rounded-xl text-sm font-bold border transition-colors text-white bg-indigo-600 border-indigo-600';
+        const idleCls = 'px-3 py-2 rounded-xl text-sm font-bold border transition-colors text-slate-600 bg-white border-slate-200 hover:bg-slate-100';
+        document.getElementById('auth-tab-login').className = isLogin ? activeCls : idleCls;
+        document.getElementById('auth-tab-signup').className = isLogin ? idleCls : activeCls;
+        document.getElementById('auth-error').classList.add('hidden');
+      }
+
+      function openAuthModal(tab) {
+        setAuthTab(tab || 'login');
+        openModal('auth-modal');
+        setTimeout(() => {
+          const first = document.getElementById(tab === 'signup' ? 'signup-id' : 'login-id');
+          if (first) first.focus();
+        }, 40);
+      }
+
+      function showAuthError(message) {
+        const el = document.getElementById('auth-error');
+        el.textContent = message;
+        el.classList.remove('hidden');
+      }
+
+      function onAuthSuccess(member, message) {
+        saveCurrentMember(member);
+        if (member.nickname) saveAuthor(member.nickname);
+        renderAuthArea();
+        renderAll();
+        closeModal('auth-modal');
+        showToast(message, 'success');
+      }
+
+      function openMembersModal() {
+        document.getElementById('members-error').classList.add('hidden');
+        document.getElementById('members-list').innerHTML =
+          '<p class="text-xs text-slate-500 py-2.5">관리자 비밀번호를 입력하고 조회해 주세요.</p>';
+        openModal('members-modal');
+        setTimeout(() => document.getElementById('members-admin-password').focus(), 40);
+      }
+
+      function showMembersError(message) {
+        const el = document.getElementById('members-error');
+        el.textContent = message;
+        el.classList.remove('hidden');
+      }
+
+      function renderMembersList(members) {
+        const list = document.getElementById('members-list');
+        if (!members.length) {
+          list.innerHTML = '<p class="text-xs text-slate-500 py-2.5">아직 가입한 회원이 없어요.</p>';
+          return;
+        }
+        list.innerHTML = members.map(member => {
+          const meta = [member.school, member.interest].filter(Boolean).map(escapeHtml).join(' · ');
+          const roleBadge = member.role === 'admin'
+            ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white shrink-0">관리자</span>'
+            : '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">회원</span>';
+          const deleteBtn = member.id === 'admin'
+            ? ''
+            : `<button type="button" data-delete-member="${escapeHtml(member.id)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>삭제</button>`;
+          return `<div class="flex items-center gap-2 py-2.5 border-b border-slate-100">
+            <div class="flex-1 min-w-0">
+              <p class="flex items-center gap-1.5 text-sm font-bold text-slate-800"><span class="truncate">${escapeHtml(member.nickname || member.id)}</span>${roleBadge}</p>
+              <p class="text-xs text-slate-500 truncate">${escapeHtml(member.id)}${meta ? ' · ' + meta : ''}</p>
+              <p class="text-[11px] text-slate-400">가입일 ${escapeHtml(formatDateShort(member.joinedAt))}</p>
+            </div>
+            ${deleteBtn}
+          </div>`;
+        }).join('');
+        refreshIcons(list);
+        list.querySelectorAll('[data-delete-member]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-delete-member');
+            openConfirmModal('회원 삭제', `'${targetId}' 회원을 삭제하시겠습니까?`, async () => {
+              try {
+                const data = await callMemberApi({
+                  action: 'deleteMember',
+                  adminId: (getCurrentMember() || {}).id || 'admin',
+                  adminPassword: document.getElementById('members-admin-password').value,
+                  targetId
+                });
+                if (!data.ok) { showMembersError(data.error || '삭제하지 못했어요.'); return; }
+                renderMembersList(data.members || []);
+                showToast('회원을 삭제했어요.', 'success');
+              } catch (err) {
+                showMembersError(err.message);
+              }
+            });
+          });
+        });
+      }
+
+      function bindAuthEvents() {
+        document.getElementById('auth-tab-login').addEventListener('click', () => setAuthTab('login'));
+        document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthTab('signup'));
+
+        document.getElementById('login-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const btn = document.getElementById('btn-login-submit');
+          btn.disabled = true;
+          try {
+            const data = await callMemberApi({
+              action: 'login',
+              id: document.getElementById('login-id').value.trim(),
+              password: document.getElementById('login-password').value
+            });
+            if (!data.ok) { showAuthError(data.error || '로그인하지 못했어요.'); return; }
+            document.getElementById('login-password').value = '';
+            onAuthSuccess(data.member, `${data.member.nickname || data.member.id}님, 로그인했어요.`);
+          } catch (err) {
+            showAuthError(err.message);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('signup-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const btn = document.getElementById('btn-signup-submit');
+          btn.disabled = true;
+          try {
+            const data = await callMemberApi({
+              action: 'signup',
+              id: document.getElementById('signup-id').value.trim(),
+              nickname: document.getElementById('signup-nickname').value.trim(),
+              password: document.getElementById('signup-password').value,
+              school: document.getElementById('signup-school').value.trim(),
+              interest: document.getElementById('signup-interest').value.trim()
+            });
+            if (!data.ok) { showAuthError(data.error || '회원가입하지 못했어요.'); return; }
+            document.getElementById('signup-password').value = '';
+            onAuthSuccess(data.member, '회원가입이 완료됐어요. 환영합니다!');
+          } catch (err) {
+            showAuthError(err.message);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('btn-members-load').addEventListener('click', async () => {
+          const btn = document.getElementById('btn-members-load');
+          btn.disabled = true;
+          document.getElementById('members-error').classList.add('hidden');
+          try {
+            const data = await callMemberApi({
+              action: 'members',
+              adminId: (getCurrentMember() || {}).id || 'admin',
+              adminPassword: document.getElementById('members-admin-password').value
+            });
+            if (!data.ok) { showMembersError(data.error || '회원 목록을 불러오지 못했어요.'); return; }
+            renderMembersList(data.members || []);
+          } catch (err) {
+            showMembersError(err.message);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
       function init() {
         document.getElementById('apps-script-code').textContent = APPS_SCRIPT_TEMPLATE;
         document.getElementById('sync-modal-url').textContent = getApiUrl() || '아직 연결 안 됨';
@@ -3637,6 +4145,8 @@ function mergeAndSave_(payload) {
 
         loadFromLocalStorage();
         bindEvents();
+        bindAuthEvents();
+        renderAuthArea();
         renderAll();
         updateSyncUI();
         refreshIcons();

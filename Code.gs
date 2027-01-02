@@ -1,0 +1,436 @@
+/**
+ * 교사 코딩 동아리 공유 게시판 - 새 저장소용 Apps Script
+ *
+ * 사용법
+ * 1) 새 구글 스프레드시트를 만든다. (기존 클래스 앱 아카이브 시트와 반드시 분리)
+ * 2) 확장 프로그램 > Apps Script 를 열고, 기존 코드를 모두 지운 뒤 이 코드 전체를 붙여넣는다.
+ * 3) 배포 > 새 배포 > 유형: 웹 앱
+ *    - 실행 계정: 나
+ *    - 액세스 권한: 모든 사용자
+ * 4) 배포 후 나오는 웹 앱 URL(.../exec)을 게시판의 동기화 설정에 붙여넣는다.
+ *
+ * 저장 구조 (시트 5개가 자동 생성됨)
+ * - 게시글: 글 1개 = 1행
+ * - 카테고리: 카테고리 1개 = 1행
+ * - 삭제기록: 삭제된 글/카테고리 기록 (오래된 화면이 삭제된 글을 되살리는 것 방지)
+ * - 설정: 마지막 저장 시각
+ * - 회원: 회원 1명 = 1행 (비밀번호는 솔트+SHA-256 해시로만 저장, 평문 저장 안 함)
+ *
+ * 여러 선생님이 동시에 올려도 서로의 글이 지워지지 않도록
+ * 글 id 기준으로 병합하고, 잠금(LockService)으로 동시 저장을 직렬화한다.
+ */
+
+var SHEET_ITEMS = '게시글';
+var SHEET_CATEGORIES = '카테고리';
+var SHEET_TOMBSTONES = '삭제기록';
+var SHEET_META = '설정';
+var SHEET_MEMBERS = '회원';
+
+var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일'];
+var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
+var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
+var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일'];
+var MAX_ITEMS = 2000;
+
+function doGet() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    return jsonOutput_(readAll_());
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var payload = {};
+    try {
+      payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    } catch (err) {
+      return jsonOutput_({ ok: false, error: 'JSON 파싱 실패' });
+    }
+    if (payload.action === 'signup' || payload.action === 'login' ||
+        payload.action === 'members' || payload.action === 'deleteMember') {
+      return jsonOutput_(handleMemberAction_(payload));
+    }
+    mergeAndSave_(payload);
+    var result = readAll_();
+    result.ok = true;
+    return jsonOutput_(result);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 처음 한 번만 실행하면 시트 구조가 미리 만들어진다. (실행하지 않아도 첫 접속 때 자동 생성) */
+function setup() {
+  ensureSheets_();
+}
+
+function jsonOutput_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function ensureSheets_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ensureSheet_(ss, SHEET_ITEMS, ITEM_HEADERS);
+  ensureSheet_(ss, SHEET_CATEGORIES, CATEGORY_HEADERS);
+  ensureSheet_(ss, SHEET_TOMBSTONES, TOMBSTONE_HEADERS);
+  ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
+  var meta = ensureSheet_(ss, SHEET_META, ['키', '값']);
+  return { ss: ss, meta: meta };
+}
+
+function ensureSheet_(ss, name, headers) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+  var firstRow = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+  var hasHeader = firstRow.some(function (v) { return String(v || '').trim() !== ''; });
+  if (!hasHeader) {
+    var range = sheet.getRange(1, 1, 1, headers.length);
+    range.setNumberFormat('@');
+    range.setValues([headers]);
+    range.setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readRows_(sheetName, colCount) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, colCount).getValues();
+}
+
+function writeRows_(sheetName, headers, rows) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ensureSheet_(ss, sheetName, headers);
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, headers.length).clearContent();
+  }
+  if (rows.length > 0) {
+    var range = sheet.getRange(2, 1, rows.length, headers.length);
+    range.setNumberFormat('@'); // 수식으로 해석되지 않도록 전부 텍스트로 저장
+    range.setValues(rows);
+  }
+}
+
+function toIso_(value) {
+  if (!value) return '';
+  if (value instanceof Date) return value.toISOString();
+  var d = new Date(value);
+  return isNaN(d.getTime()) ? String(value) : d.toISOString();
+}
+
+function timeOf_(iso) {
+  var t = new Date(iso || 0).getTime();
+  return isNaN(t) ? 0 : t;
+}
+
+function cleanText_(value, maxLen) {
+  return String(value == null ? '' : value).trim().slice(0, maxLen);
+}
+
+function cleanUrl_(value) {
+  var url = cleanText_(value, 2000);
+  return /^https?:\/\//i.test(url) ? url : '';
+}
+
+function readAll_() {
+  ensureSheets_();
+
+  var items = readRows_(SHEET_ITEMS, ITEM_HEADERS.length)
+    .filter(function (row) { return String(row[0] || '').trim() !== ''; })
+    .map(function (row) {
+      var purposes = [];
+      try {
+        var parsed = JSON.parse(row[4] || '[]');
+        if (Array.isArray(parsed)) purposes = parsed.map(function (p) { return String(p); });
+      } catch (err) {
+        purposes = String(row[4] || '').split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+      }
+      return {
+        id: String(row[0]),
+        title: String(row[1] || ''),
+        url: String(row[2] || ''),
+        subject: String(row[3] || '기타'),
+        purposes: purposes,
+        note: String(row[5] || ''),
+        author: String(row[6] || ''),
+        createdAt: toIso_(row[7]),
+        updatedAt: toIso_(row[8])
+      };
+    });
+
+  var categories = readRows_(SHEET_CATEGORIES, CATEGORY_HEADERS.length)
+    .filter(function (row) { return String(row[0] || '').trim() !== ''; })
+    .map(function (row) {
+      return { name: String(row[0]), color: String(row[1] || 'slate'), updatedAt: toIso_(row[2]) };
+    });
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var meta = ss.getSheetByName(SHEET_META);
+  var updatedAt = '';
+  if (meta && meta.getLastRow() >= 2) {
+    var metaRows = meta.getRange(2, 1, meta.getLastRow() - 1, 2).getValues();
+    for (var i = 0; i < metaRows.length; i++) {
+      if (String(metaRows[i][0]) === 'updatedAt') updatedAt = toIso_(metaRows[i][1]);
+    }
+  }
+
+  return { items: items, categories: categories, updatedAt: updatedAt };
+}
+
+function mergeAndSave_(payload) {
+  ensureSheets_();
+  var current = readAll_();
+
+  // 삭제 기록 불러오기
+  var tombstones = {}; // "item:id" / "category:이름" -> 삭제일 ISO
+  readRows_(SHEET_TOMBSTONES, TOMBSTONE_HEADERS.length).forEach(function (row) {
+    var type = String(row[0] || '');
+    var key = String(row[1] || '');
+    if (type && key) tombstones[type + ':' + key] = toIso_(row[2]);
+  });
+
+  function addTombstone(type, key, deletedAt) {
+    var mapKey = type + ':' + key;
+    if (!tombstones[mapKey] || timeOf_(deletedAt) > timeOf_(tombstones[mapKey])) {
+      tombstones[mapKey] = deletedAt || new Date().toISOString();
+    }
+  }
+
+  (Array.isArray(payload.deletedIds) ? payload.deletedIds : []).forEach(function (entry) {
+    if (entry && entry.id) addTombstone('item', String(entry.id), toIso_(entry.deletedAt));
+  });
+  (Array.isArray(payload.deletedCategories) ? payload.deletedCategories : []).forEach(function (entry) {
+    if (entry && entry.name) addTombstone('category', String(entry.name), toIso_(entry.deletedAt));
+  });
+
+  // 게시글 병합: id 기준, 더 최근에 수정된 쪽이 이긴다. 다른 선생님 글은 건드리지 않는다.
+  var itemMap = {};
+  current.items.forEach(function (item) { itemMap[item.id] = item; });
+
+  (Array.isArray(payload.items) ? payload.items : []).slice(0, MAX_ITEMS).forEach(function (raw) {
+    if (!raw || !raw.id) return;
+    var item = {
+      id: cleanText_(raw.id, 100),
+      title: cleanText_(raw.title, 200) || '제목 없음',
+      url: cleanUrl_(raw.url),
+      subject: cleanText_(raw.subject, 50) || '기타',
+      purposes: (Array.isArray(raw.purposes) ? raw.purposes : [])
+        .map(function (p) { return cleanText_(p, 50); }).filter(Boolean).slice(0, 10),
+      note: cleanText_(raw.note, 2000),
+      author: cleanText_(raw.author, 50),
+      createdAt: toIso_(raw.createdAt) || new Date().toISOString(),
+      updatedAt: toIso_(raw.updatedAt) || new Date().toISOString()
+    };
+    var deletedAt = tombstones['item:' + item.id];
+    if (deletedAt && timeOf_(deletedAt) >= timeOf_(item.updatedAt)) return; // 삭제된 글 되살림 방지
+    var existing = itemMap[item.id];
+    if (!existing || timeOf_(item.updatedAt) >= timeOf_(existing.updatedAt)) {
+      itemMap[item.id] = item;
+    }
+  });
+
+  var mergedItems = Object.keys(itemMap)
+    .map(function (id) { return itemMap[id]; })
+    .filter(function (item) {
+      var deletedAt = tombstones['item:' + item.id];
+      return !(deletedAt && timeOf_(deletedAt) >= timeOf_(item.updatedAt));
+    })
+    .sort(function (a, b) { return timeOf_(b.updatedAt) - timeOf_(a.updatedAt); })
+    .slice(0, MAX_ITEMS);
+
+  // 카테고리 병합: 보낸 순서 우선 + 다른 선생님이 만든 카테고리는 뒤에 유지
+  var incomingCats = (Array.isArray(payload.categories) ? payload.categories : [])
+    .map(function (c) {
+      return {
+        name: cleanText_(c && c.name, 50),
+        color: cleanText_(c && c.color, 30) || 'slate',
+        updatedAt: toIso_(c && c.updatedAt)
+      };
+    })
+    .filter(function (c) { return c.name && c.name !== '전체'; });
+
+  var catMap = {};
+  current.categories.forEach(function (c) { catMap[c.name] = c; });
+  incomingCats.forEach(function (c) {
+    var existing = catMap[c.name];
+    if (!existing || timeOf_(c.updatedAt) >= timeOf_(existing.updatedAt)) catMap[c.name] = c;
+  });
+
+  var orderedNames = [];
+  incomingCats.forEach(function (c) {
+    if (orderedNames.indexOf(c.name) === -1) orderedNames.push(c.name);
+  });
+  current.categories.forEach(function (c) {
+    if (orderedNames.indexOf(c.name) === -1) orderedNames.push(c.name);
+  });
+
+  var mergedCategories = orderedNames
+    .map(function (name) { return catMap[name]; })
+    .filter(function (c) {
+      if (!c) return false;
+      var deletedAt = tombstones['category:' + c.name];
+      return !(deletedAt && timeOf_(deletedAt) >= timeOf_(c.updatedAt));
+    });
+  if (!mergedCategories.some(function (c) { return c.name === '기타'; })) {
+    mergedCategories.push({ name: '기타', color: 'slate', updatedAt: '' });
+  }
+
+  // 저장
+  writeRows_(SHEET_ITEMS, ITEM_HEADERS, mergedItems.map(function (item) {
+    return [item.id, item.title, item.url, item.subject, JSON.stringify(item.purposes),
+      item.note, item.author, item.createdAt, item.updatedAt];
+  }));
+  writeRows_(SHEET_CATEGORIES, CATEGORY_HEADERS, mergedCategories.map(function (c) {
+    return [c.name, c.color, c.updatedAt || ''];
+  }));
+  writeRows_(SHEET_TOMBSTONES, TOMBSTONE_HEADERS, Object.keys(tombstones).map(function (mapKey) {
+    var sep = mapKey.indexOf(':');
+    return [mapKey.slice(0, sep), mapKey.slice(sep + 1), tombstones[mapKey]];
+  }));
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var meta = ensureSheet_(ss, SHEET_META, ['키', '값']);
+  var metaRange = meta.getRange(2, 1, 1, 2);
+  metaRange.setNumberFormat('@');
+  metaRange.setValues([['updatedAt', new Date().toISOString()]]);
+}
+
+// =========================================================================
+// 회원 가입 / 로그인 (비밀번호는 솔트+SHA-256 해시로만 저장한다)
+// GET 응답에는 회원 정보가 절대 포함되지 않는다.
+// =========================================================================
+
+function hashPassword_(salt, password) {
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, salt + ':' + password, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+
+function makeSalt_() {
+  return Utilities.getUuid().replace(/-/g, '');
+}
+
+function readMembers_() {
+  ensureSheets_();
+  return readRows_(SHEET_MEMBERS, MEMBER_HEADERS.length)
+    .filter(function (row) { return String(row[0] || '').trim() !== ''; })
+    .map(function (row) {
+      return {
+        id: String(row[0]),
+        nickname: String(row[1] || ''),
+        passwordHash: String(row[2] || ''),
+        salt: String(row[3] || ''),
+        school: String(row[4] || ''),
+        interest: String(row[5] || ''),
+        role: String(row[6] || 'member'),
+        joinedAt: toIso_(row[7])
+      };
+    });
+}
+
+function publicMember_(member) {
+  return {
+    id: member.id,
+    nickname: member.nickname,
+    school: member.school,
+    interest: member.interest,
+    role: member.role,
+    joinedAt: member.joinedAt
+  };
+}
+
+function findMember_(members, id) {
+  for (var i = 0; i < members.length; i++) {
+    if (members[i].id === id) return members[i];
+  }
+  return null;
+}
+
+function verifyMember_(members, id, password) {
+  var member = findMember_(members, id);
+  if (!member) return null;
+  return hashPassword_(member.salt, String(password || '')) === member.passwordHash ? member : null;
+}
+
+function verifyAdmin_(members, payload) {
+  var admin = verifyMember_(members, cleanText_(payload.adminId, 20), payload.adminPassword);
+  return admin && admin.role === 'admin' ? admin : null;
+}
+
+function handleMemberAction_(payload) {
+  var members = readMembers_();
+
+  if (payload.action === 'signup') {
+    var id = cleanText_(payload.id, 20);
+    var nickname = cleanText_(payload.nickname, 30);
+    var password = String(payload.password || '');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(id)) {
+      return { ok: false, error: '아이디는 영문/숫자/_ 3~20자로 입력해 주세요.' };
+    }
+    if (!nickname) return { ok: false, error: '이름(닉네임)을 입력해 주세요.' };
+    if (password.length < 4) return { ok: false, error: '비밀번호는 4자 이상으로 입력해 주세요.' };
+    if (findMember_(members, id)) return { ok: false, error: '이미 사용 중인 아이디예요.' };
+    var salt = makeSalt_();
+    var member = {
+      id: id,
+      nickname: nickname,
+      passwordHash: hashPassword_(salt, password),
+      salt: salt,
+      school: cleanText_(payload.school, 50),
+      interest: cleanText_(payload.interest, 100),
+      role: id === 'admin' ? 'admin' : 'member',
+      joinedAt: new Date().toISOString()
+    };
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
+    var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, MEMBER_HEADERS.length);
+    range.setNumberFormat('@');
+    range.setValues([[member.id, member.nickname, member.passwordHash, member.salt,
+      member.school, member.interest, member.role, member.joinedAt]]);
+    return { ok: true, member: publicMember_(member) };
+  }
+
+  if (payload.action === 'login') {
+    var loggedIn = verifyMember_(members, cleanText_(payload.id, 20), payload.password);
+    if (!loggedIn) return { ok: false, error: '아이디 또는 비밀번호가 맞지 않아요.' };
+    return { ok: true, member: publicMember_(loggedIn) };
+  }
+
+  if (payload.action === 'members') {
+    if (!verifyAdmin_(members, payload)) {
+      return { ok: false, error: '관리자만 회원 목록을 볼 수 있어요.' };
+    }
+    return { ok: true, members: members.map(publicMember_) };
+  }
+
+  if (payload.action === 'deleteMember') {
+    if (!verifyAdmin_(members, payload)) {
+      return { ok: false, error: '관리자만 회원을 삭제할 수 있어요.' };
+    }
+    var targetId = cleanText_(payload.targetId, 20);
+    if (targetId === 'admin') return { ok: false, error: '관리자 계정은 삭제할 수 없어요.' };
+    var target = findMember_(members, targetId);
+    if (!target) return { ok: false, error: '해당 회원을 찾을 수 없어요.' };
+    var remaining = members.filter(function (m) { return m.id !== targetId; });
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, remaining.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt];
+    }));
+    return { ok: true, members: remaining.map(publicMember_) };
+  }
+
+  return { ok: false, error: '알 수 없는 요청이에요.' };
+}
