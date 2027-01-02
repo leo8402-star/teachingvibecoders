@@ -648,6 +648,25 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       .toc-item-meta{display:none}
       header h1{font-size:20px}
     }
+    /* v46: 검색 슬림 시안 3(접기) — 기본은 글 검색+통계만 */
+    .inspire-fold-btn{display:inline-flex;align-items:center;gap:9px;flex:none;height:56px;padding:0 20px;border:1.5px solid #2A7A70;border-radius:10px;background:#f2f8f5;color:#103E3A;font-size:15px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .inspire-fold-btn:hover{background:#e7f3f0}
+    .inspire-fold-small{font-size:11.5px;font-weight:600;color:#2A7A70}
+    .inspire-fold-chev{font-size:12px;color:#2A7A70;transition:transform .2s ease}
+    .inspire-fold-btn[aria-expanded="true"] .inspire-fold-chev{transform:rotate(180deg)}
+    .search-stats-row{gap:12px}
+    #inspire-finder{margin-top:0;max-height:0;overflow:hidden;visibility:hidden;opacity:0;padding:0 2px;border-bottom:1px solid transparent;transition:max-height .28s ease,opacity .2s ease,padding .28s ease,border-color .28s ease,visibility 0s linear .28s}
+    #inspire-finder.open{max-height:640px;visibility:visible;opacity:1;padding:20px 2px 22px;border-bottom-color:#111111;transition:max-height .28s ease,opacity .2s ease,padding .28s ease,border-color .28s ease,visibility 0s}
+    #inspire-finder h2{font-size:clamp(20px,2.6vw,24px)}
+    #inspire-finder .inspire-lead{margin-top:6px;font-size:13.5px}
+    #inspire-finder .inspire-toggle{margin:16px 0 0}
+    #inspire-finder .inspire-chips{margin:12px 0 0}
+    #inspire-finder #inspire-form{margin-top:14px}
+    #inspire-result{margin-top:0}
+    @media (max-width:900px){
+      .inspire-fold-btn{width:100%;height:52px;justify-content:center}
+      #inspire-finder.open{max-height:860px;padding:18px 2px 20px}
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
@@ -822,34 +841,12 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     </nav>
 
 
-    <!-- 인스파이어 찾기: 수업·업무로 앱 모아보기 (자료 탭에서만) -->
-    <section id="inspire-finder" class="inspire-finder" aria-label="수업·업무로 앱 찾기">
-      <h2>어떤 수업·업무에 쓸 앱을 <em>찾으세요?</em></h2>
-      <p class="inspire-lead">과목과 단원, 또는 맡은 업무를 알려 주세요. 어울리는 앱만 모아 드려요. 아직 없다면, 선생님이 첫 번째로 만들 수 있게 아이디어부터 드립니다.</p>
-      <div class="inspire-toggle" role="tablist" aria-label="찾기 방식">
-        <button type="button" id="inspire-mode-subject" class="on" aria-selected="true">과목 · 단원으로</button>
-        <button type="button" id="inspire-mode-work" aria-selected="false">담당 업무로</button>
-      </div>
-      <div class="inspire-chips" id="inspire-chips" aria-label="빠른 선택"></div>
-      <div class="search-field-row">
-        <label class="search-field-label" for="inspire-input">
-          <span class="search-field-dot search-field-dot-mint" aria-hidden="true"></span>
-          <span class="search-field-label-copy">수업·업무 찾기<small>앱 모아보기</small></span>
-        </label>
-        <form class="inspire-searchrow search-field search-field-mint" id="inspire-form">
-          <input id="inspire-input" type="text" autocomplete="off" placeholder="예) 4학년 과학 물의 상태 변화" aria-label="찾을 수업 또는 업무">
-          <button type="submit" class="inspire-go">모아보기</button>
-        </form>
-      </div>
-    </section>
-    <section id="inspire-result" class="inspire-result hidden" aria-live="polite"></section>
 
     <!-- 검색 및 통계 요약 바 -->
     <section class="search-stats-row">
-      <label class="search-field-label" for="search-input">
-        <span class="search-field-dot search-field-dot-gray" aria-hidden="true"></span>
-        <span class="search-field-label-copy">글 검색<small>제목·태그로</small></span>
-      </label>
+      <button type="button" id="inspire-fold-toggle" class="inspire-fold-btn" aria-expanded="false" aria-controls="inspire-finder">
+        <span class="search-field-dot search-field-dot-mint" aria-hidden="true"></span>수업·업무로 앱 찾기<span class="inspire-fold-small">모아보기</span><span class="inspire-fold-chev" aria-hidden="true">▾</span>
+      </button>
       <div id="search-box-wrap" class="relative search-field search-field-gray">
         <i data-lucide="search" class="search-field-icon"></i>
         <input
@@ -864,6 +861,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           data-lpignore="true"
           readonly
           placeholder="제목, 카테고리, 태그, 공유한 선생님, 메모, URL로 검색..."
+          aria-label="글 검색"
           class="w-full h-full pl-11 pr-10 py-3 bg-white border border-slate-200/90 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
         />
         <button
@@ -891,6 +889,22 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
         </button>
       </div>
     </section>
+
+    <!-- 인스파이어 찾기: 수업·업무로 앱 모아보기 (자료 탭에서만) -->
+    <section id="inspire-finder" class="inspire-finder" aria-label="수업·업무로 앱 찾기" aria-hidden="true" inert>
+      <h2>어떤 수업·업무에 쓸 앱을 <em>찾으세요?</em></h2>
+      <p class="inspire-lead">과목과 단원, 또는 맡은 업무를 알려 주세요. 어울리는 앱만 모아 드려요. 아직 없다면, 선생님이 첫 번째로 만들 수 있게 아이디어부터 드립니다.</p>
+      <div class="inspire-toggle" role="tablist" aria-label="찾기 방식">
+        <button type="button" id="inspire-mode-subject" class="on" aria-selected="true">과목 · 단원으로</button>
+        <button type="button" id="inspire-mode-work" aria-selected="false">담당 업무로</button>
+      </div>
+      <div class="inspire-chips" id="inspire-chips" aria-label="빠른 선택"></div>
+      <form class="inspire-searchrow search-field search-field-mint" id="inspire-form">
+          <input id="inspire-input" type="text" autocomplete="off" placeholder="예) 4학년 과학 물의 상태 변화" aria-label="찾을 수업 또는 업무">
+          <button type="submit" class="inspire-go">모아보기</button>
+      </form>
+    </section>
+    <section id="inspire-result" class="inspire-result hidden" aria-live="polite"></section>
 
     <!-- 카테고리 및 용도 필터 패널 -->
     <section id="filter-panel" class="bg-white p-4 space-y-3.5">
@@ -1036,7 +1050,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v45</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v46</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -3832,6 +3846,8 @@ function handleCommentAction_(payload) {
         // 카테고리·태그·통계·일괄 등록은 자료 탭에서만
         const inspireFinder = document.getElementById('inspire-finder');
         if (inspireFinder) inspireFinder.classList.toggle('hidden', forum);
+        const inspireFoldToggle = document.getElementById('inspire-fold-toggle');
+        if (inspireFoldToggle) inspireFoldToggle.classList.toggle('hidden', forum);
         const inspireResult = document.getElementById('inspire-result');
         if (inspireResult && forum) inspireResult.classList.add('hidden');
         const filterPanel = document.getElementById('filter-panel');
@@ -3893,6 +3909,17 @@ function handleCommentAction_(payload) {
         '문서': { cats: ['업무', '문서·이미지'], keys: ['문서', '공문', '계획', '한글', 'pdf', '이미지'] },
         '교육과정': { cats: ['업무'], keys: ['교육과정', '진도', '시간표', '편성'] }
       };
+
+      // v46: 모아보기 영역 접기/펼치기 (기본 접힘)
+      function setInspirePanelOpen(open) {
+        const btn = document.getElementById('inspire-fold-toggle');
+        const panel = document.getElementById('inspire-finder');
+        if (!btn || !panel) return;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        panel.classList.toggle('open', open);
+        panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+        panel.inert = !open;
+      }
 
       function renderInspireFinder() {
         const subjectBtn = document.getElementById('inspire-mode-subject');
@@ -5227,6 +5254,9 @@ function handleCommentAction_(payload) {
         // 상단 주요 버튼
         document.getElementById('tab-share').addEventListener('click', () => setBoardTab('자료'));
         document.getElementById('tab-forum').addEventListener('click', () => setBoardTab('포럼'));
+        document.getElementById('inspire-fold-toggle').addEventListener('click', e => {
+          setInspirePanelOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true');
+        });
         document.getElementById('inspire-mode-subject').addEventListener('click', () => {
           state.inspireMode = 'subject'; state.inspireChip = ''; renderInspireFinder();
         });
@@ -5461,6 +5491,7 @@ function handleCommentAction_(payload) {
         document.getElementById('btn-reset-filters').addEventListener('click', resetAllFilters);
         document.getElementById('btn-home').addEventListener('click', () => {
           state.boardTab = '자료';
+          setInspirePanelOpen(false);
           closeInspireResult();
           resetAllFilters();
           window.scrollTo(0, 0);
