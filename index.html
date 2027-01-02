@@ -582,6 +582,34 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       .inspire-box{padding:22px 18px 20px}
       .inspire-go{padding:0 19px}
     }
+    /* v43: 보기 전환(목차 | 전체보기) + 3열 카드 그리드 */
+    .share-view-tabs{display:inline-flex;border:1px solid #111111;background:#ffffff}
+    .share-view-tab{transition:none;padding:7px 16px;font-size:13px;font-weight:700;color:#6f6f6a;background:#ffffff;border:none;min-height:36px;cursor:pointer}
+    .share-view-tab:hover{color:#103E3A}
+    .share-view-tab.on{background:#103E3A;color:#ffffff}
+    .card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:8px 0 40px;align-items:stretch}
+    .app-card{display:flex;flex-direction:column;min-width:0;background:#ffffff;border:1px solid #dddddd;border-top:3px solid #2A7A70;padding:20px 20px 18px;cursor:pointer}
+    .app-card:hover{border-color:#2A7A70;background:#f7faf9}
+    .app-card:focus-visible{outline:2px solid #2A7A70;outline-offset:2px}
+    .app-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .app-card-cat{font-size:11.5px;letter-spacing:1px;color:#2A7A70;font-weight:700;word-break:keep-all}
+    .app-card-rank{flex:none;font-size:10.5px;font-weight:800;color:#ffffff;background:#103E3A;padding:2px 7px;letter-spacing:.5px}
+    .app-card-title{font-size:19px;font-weight:800;line-height:1.4;letter-spacing:-.02em;color:#111111;margin:8px 0 0;word-break:keep-all}
+    .app-card:hover .app-card-title{color:#103E3A}
+    .app-card-desc{font-size:13.5px;line-height:1.65;color:#555555;margin:8px 0 0;word-break:keep-all;white-space:pre-line}
+    .app-card-author{font-size:12.5px;color:#777777;margin-top:14px}
+    .app-card-counts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #eeeeee;font-size:12.5px;color:#555555}
+    .app-card-counts .like-btn{font-size:12.5px;padding:2px 0}
+    .app-card-actions{margin-top:auto;padding-top:16px}
+    .app-card-open{display:inline-flex;align-items:center;gap:6px;background:#103E3A;color:#ffffff;font-weight:700;font-size:13px;padding:9px 18px;border:1px solid #103E3A;text-decoration:none}
+    .app-card-open:hover{background:#2A7A70}
+    .app-card-warn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#9a6519;border:1px solid #e8d5a3;background:#faf5e9;padding:8px 12px}
+    @media (max-width:1024px){
+      .card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:640px){
+      .card-grid{grid-template-columns:1fr}
+    }
     @media (max-width:900px){
       .toc-layout{grid-template-columns:1fr;gap:26px}
       .toc-feature{position:static}
@@ -876,8 +904,14 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
 
     <!-- 정렬 컨트롤 바 -->
     <section id="board-list-anchor" class="flex flex-wrap items-center justify-between gap-3 px-1" style="scroll-margin-top:92px">
-      <div class="text-xs text-slate-500 font-medium">
-        총 <strong id="sort-result-count" class="text-indigo-600 font-bold">0</strong>개의 글이 표시되고 있습니다.
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="text-xs text-slate-500 font-medium">
+          총 <strong id="sort-result-count" class="text-indigo-600 font-bold">0</strong>개의 글이 표시되고 있습니다.
+        </div>
+        <div id="share-view-tabs" class="share-view-tabs" role="tablist" aria-label="자료 보기 방식">
+          <button type="button" id="view-tab-toc" class="share-view-tab on" role="tab" aria-selected="true" data-action="set-share-view" data-view="toc">목차</button>
+          <button type="button" id="view-tab-grid" class="share-view-tab" role="tab" aria-selected="false" data-action="set-share-view" data-view="grid">전체보기</button>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-bold text-slate-500 inline-flex items-center gap-1">
@@ -962,7 +996,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v42</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v43</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -2745,6 +2779,7 @@ function handleCommentAction_(payload) {
         featuredId: null,
         featuredAutoDefault: true,
         boardTab: '자료', // '자료' | '포럼'
+        shareView: 'toc', // 'toc'(목차) | 'grid'(전체보기 3열 카드)
         forumFeaturedId: null,
         formType: '자료',
         formForumKind: '질문',
@@ -3792,6 +3827,19 @@ function handleCommentAction_(payload) {
         if (addLabel) addLabel.textContent = forum ? '새 글 쓰기' : '새 글 공유';
         const bulkBtn = document.getElementById('btn-open-bulk');
         if (bulkBtn) bulkBtn.classList.toggle('hidden', forum || isGuest());
+        // 보기 전환(목차 | 전체보기)은 자료 탭에서만
+        const shareViewTabs = document.getElementById('share-view-tabs');
+        if (shareViewTabs) shareViewTabs.classList.toggle('hidden', forum);
+        const viewTabToc = document.getElementById('view-tab-toc');
+        const viewTabGrid = document.getElementById('view-tab-grid');
+        if (viewTabToc) {
+          viewTabToc.classList.toggle('on', state.shareView !== 'grid');
+          viewTabToc.setAttribute('aria-selected', state.shareView !== 'grid' ? 'true' : 'false');
+        }
+        if (viewTabGrid) {
+          viewTabGrid.classList.toggle('on', state.shareView === 'grid');
+          viewTabGrid.setAttribute('aria-selected', state.shareView === 'grid' ? 'true' : 'false');
+        }
         const emptyTitle = document.getElementById('empty-title');
         const emptyDesc = document.getElementById('empty-desc');
         const emptyAdd = document.getElementById('btn-empty-add');
@@ -4341,6 +4389,43 @@ function handleCommentAction_(payload) {
         }
       }
 
+      // 전체보기: 3열 카드 그리드 (검색·카테고리·태그·정렬·통계 필터는 목차와 동일하게 적용)
+      function renderCardGrid(grid, list, guestView) {
+        const isRankSort = ['likes', 'views', 'comments'].includes(state.sortBy) && state.sortOrder === 'desc';
+        const cardsHtml = list.map((item, idx) => {
+          const rankHtml = isRankSort && idx < 3 ? `<span class="app-card-rank">${idx + 1}위</span>` : '';
+          const rawUrl = String(item.url || '').trim();
+          const hasUrl = Boolean(rawUrl);
+          const safe = hasUrl && isSafeUrl(rawUrl);
+          let actionHtml = '';
+          if (guestView) {
+            actionHtml = '';
+          } else if (!hasUrl) {
+            actionHtml = canEditItem(item)
+              ? `<button type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}" class="app-card-warn"><i data-lucide="link-2" class="w-3.5 h-3.5"></i><span>링크 추가</span></button>`
+              : `<span class="app-card-warn"><i data-lucide="link-2" class="w-3.5 h-3.5"></i><span>링크 미등록</span></span>`;
+          } else if (safe) {
+            actionHtml = `<a href="${escapeHtml(rawUrl)}" target="_blank" rel="noopener noreferrer" data-action="open-item" data-id="${escapeHtml(item.id)}" class="app-card-open"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span>열어보기</span></a>`;
+          } else {
+            actionHtml = `<span class="app-card-warn" title="http:// 또는 https:// 로 시작하지 않는 안전하지 않은 링크입니다."><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i><span>안전하지 않은 링크</span></span>`;
+          }
+          return `
+            <article class="app-card" data-action="open-card" data-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-label="${escapeHtml(item.title)}">
+              <div class="app-card-top">
+                <span class="app-card-cat">${escapeHtml(itemSubjects(item).join(' · '))}</span>
+                ${rankHtml}
+              </div>
+              <h3 class="app-card-title">${escapeHtml(item.title)}</h3>
+              ${item.note ? `<p class="app-card-desc">${escapeHtml(item.note)}</p>` : ''}
+              ${guestView ? '' : `<div class="app-card-author">공유한 선생님 ${escapeHtml(item.author || '익명')}</div>`}
+              <div class="app-card-counts">${countsHtml(item, guestView, guestView)}</div>
+              ${actionHtml ? `<div class="app-card-actions">${actionHtml}</div>` : ''}
+            </article>`;
+        }).join('');
+        grid.innerHTML = `<div class="card-grid">${cardsHtml}</div>`;
+        refreshIcons(grid);
+      }
+
       function renderCards() {
         const grid = document.getElementById('cards-grid');
         const emptyState = document.getElementById('empty-state');
@@ -4363,6 +4448,10 @@ function handleCommentAction_(payload) {
         if (state.boardTab === '포럼') {
           const draftComment = document.getElementById('forum-comment-input')?.value || '';
           renderForumCards(grid, list, guestView, draftComment);
+          return;
+        }
+        if (state.shareView === 'grid') {
+          renderCardGrid(grid, list, guestView);
           return;
         }
         let featured = list.find(item => item.id === state.featuredId) || list[0];
@@ -5649,8 +5738,18 @@ function handleCommentAction_(payload) {
         // 목차 행 키보드 선택 (Enter/Space)
         document.addEventListener('keydown', e => {
           if (e.key !== 'Enter' && e.key !== ' ') return;
-          const row = e.target.closest && e.target.closest('.toc-item');
-          if (!row || e.target.closest('[data-action="toggle-like"], [data-action="open-comments"]')) return;
+          const row = e.target.closest && e.target.closest('.toc-item, .app-card');
+          if (!row || e.target.closest('[data-action="toggle-like"], [data-action="open-comments"], [data-action="open-item"], [data-action="edit-item"]')) return;
+          if (row.classList.contains('app-card')) {
+            e.preventDefault();
+            state.shareView = 'toc';
+            state.featuredId = row.dataset.id;
+            state.featuredAutoDefault = false;
+            renderBoardTabs();
+            renderCards();
+            document.getElementById('board-list-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
           e.preventDefault();
           selectFeature(row.dataset.id);
         });
@@ -5731,6 +5830,18 @@ function handleCommentAction_(payload) {
             state.selectedPurpose = actionEl.dataset.purpose || '전체';
             state.missingUrlOnly = false;
             renderPurposeTags();
+            renderCards();
+            document.getElementById('board-list-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (action === 'set-share-view') {
+            state.shareView = actionEl.dataset.view === 'grid' ? 'grid' : 'toc';
+            renderBoardTabs();
+            renderCards();
+          } else if (action === 'open-card') {
+            // 카드 클릭: 목차 보기로 돌아가 그 글을 대표 글로
+            state.shareView = 'toc';
+            state.featuredId = actionEl.dataset.id;
+            state.featuredAutoDefault = false;
+            renderBoardTabs();
             renderCards();
             document.getElementById('board-list-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           } else if (action === 'select-feature') {
