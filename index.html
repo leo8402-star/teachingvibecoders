@@ -698,6 +698,21 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       .toc-item{grid-template-columns:46px 1fr}
       .toc-no{font-size:24px}
     }
+  
+    /* v51: 민트 배너 시안 1 — 헤더 전체 민트, 아래 점선 제거 */
+    header{background:#2A7A70!important;border-top:none;border-bottom:none!important;backdrop-filter:none}
+    header h1{color:#ffffff!important}
+    header p{color:rgba(255,255,255,.82)!important}
+    #btn-home>div:first-child{background:transparent!important;border:1.5px solid rgba(255,255,255,.85);color:#ffffff}
+    header button,header label{background:transparent!important;color:#ffffff!important;border:1px solid rgba(255,255,255,.65)!important;box-shadow:none!important}
+    header button:hover,header label:hover{background:rgba(255,255,255,.14)!important}
+    header #btn-open-add{background:#ffffff!important;color:#103E3A!important;border-color:#ffffff!important}
+    header #btn-open-add:hover{background:#e7f3f0!important}
+    #sync-status-dot{background:#ffffff!important}
+    header #auth-area>span{background:transparent!important;color:#ffffff!important;border:1px solid rgba(255,255,255,.65)!important}
+    header #auth-area .bg-indigo-600{background:#ffffff!important;color:#103E3A!important}
+    header .w-px{background:rgba(255,255,255,.4)!important}
+    header button:focus-visible,header label:focus-within{outline:2px solid #ffffff;outline-offset:2px}
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
@@ -1081,7 +1096,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v50</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v51</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
