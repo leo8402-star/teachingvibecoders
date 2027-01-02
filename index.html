@@ -197,6 +197,10 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
 .line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .list-decimal{list-style-type:decimal}
 .max-h-52{max-height:13rem}
+.max-h-80{max-height:20rem}
+.break-words{overflow-wrap:break-word}
+.mt-0\.5{margin-top:.125rem}
+.font-normal{font-weight:400}
 .max-h-\[90vh\]{max-height:90vh}
 .max-w-3xl{max-width:48rem}
 .max-w-7xl{max-width:80rem}
@@ -663,7 +667,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v17</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v18</span>
     </div>
   </footer>
 
@@ -1037,6 +1041,23 @@ https://example.com/notice-maker
   </div>
 
 
+  <!-- 모달: 댓글 -->
+  <div id="comments-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h2 id="comments-title" class="text-base font-extrabold text-slate-800 truncate">댓글</h2>
+        <button type="button" data-close-modal="comments-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="comments-list" class="px-6 py-2 max-h-80 overflow-y-auto"></div>
+      <form id="comment-form" class="px-6 py-4 border-t border-slate-100 flex items-center gap-2">
+        <input type="text" id="comment-input" maxlength="500" placeholder="댓글을 입력하세요" class="flex-1 min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shrink-0">등록</button>
+      </form>
+    </div>
+  </div>
+
   <!-- 모달 6: 로그인 / 회원가입 -->
   <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-modal my-auto">
@@ -1174,7 +1195,21 @@ https://example.com/notice-maker
         } catch (err) {}
       }
       // guest(비로그인)는 읽기 전용. 쓰기 동작은 로그인 후에만 가능하다.
-      function isGuest() { return !getCurrentMember(); }
+      function getAuth() {
+        const member = getCurrentMember();
+        return member && member.token ? { id: member.id, token: member.token } : null;
+      }
+      function isGuest() { return !getAuth(); }
+      // 토큰이 없거나 서버가 거부하면 guest로 전환한다.
+      function expireSession(showMessage = true) {
+        if (!getCurrentMember()) return;
+        saveCurrentMember(null);
+        state.comments = [];
+        renderAuthArea();
+        renderAll();
+        if (showMessage) showToast('다시 로그인해 주세요.', 'warning');
+        pullFromGoogleSheets(false);
+      }
       function requireLogin() {
         if (!isGuest()) return true;
         showToast('로그인 후 이용할 수 있어요.', 'warning');
@@ -1256,18 +1291,31 @@ var SHEET_CATEGORIES = '카테고리';
 var SHEET_TOMBSTONES = '삭제기록';
 var SHEET_META = '설정';
 var SHEET_MEMBERS = '회원';
+var SHEET_COMMENTS = '댓글';
 
 var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
 var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일'];
+var COMMENT_HEADERS = ['id', '글id', '아이디', '이름(닉네임)', '내용', '작성일'];
 var MAX_ITEMS = 2000;
 
 function doGet() {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    return jsonOutput_(readAll_());
+    // 인증 없는 조회는 제목·카테고리만 반환한다. 링크·태그·메모·작성자는 로그인 후에만.
+    var data = readAll_();
+    return jsonOutput_({
+      items: data.items.map(function (item) {
+        return {
+          id: item.id, title: item.title, subject: item.subject,
+          createdAt: item.createdAt, updatedAt: item.updatedAt
+        };
+      }),
+      categories: data.categories,
+      updatedAt: data.updatedAt
+    });
   } finally {
     lock.releaseLock();
   }
@@ -1287,8 +1335,16 @@ function doPost(e) {
         payload.action === 'members' || payload.action === 'deleteMember') {
       return jsonOutput_(handleMemberAction_(payload));
     }
-    mergeAndSave_(payload);
+    if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
+      return jsonOutput_(handleCommentAction_(payload));
+    }
+    // 전체 조회와 저장은 로그인 토큰이 있어야 한다.
+    if (!verifyAuth_(payload.auth)) {
+      return jsonOutput_({ ok: false, error: '로그인이 필요해요.' });
+    }
+    if (payload.action !== 'list') mergeAndSave_(payload);
     var result = readAll_();
+    result.comments = readComments_();
     result.ok = true;
     return jsonOutput_(result);
   } finally {
@@ -1313,6 +1369,7 @@ function ensureSheets_() {
   ensureSheet_(ss, SHEET_CATEGORIES, CATEGORY_HEADERS);
   ensureSheet_(ss, SHEET_TOMBSTONES, TOMBSTONE_HEADERS);
   ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
+  ensureSheet_(ss, SHEET_COMMENTS, COMMENT_HEADERS);
   var meta = ensureSheet_(ss, SHEET_META, ['키', '값']);
   return { ss: ss, meta: meta };
 }
@@ -1628,17 +1685,18 @@ function handleMemberAction_(payload) {
     };
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
+  ensureSheet_(ss, SHEET_COMMENTS, COMMENT_HEADERS);
     var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, MEMBER_HEADERS.length);
     range.setNumberFormat('@');
     range.setValues([[member.id, member.nickname, member.passwordHash, member.salt,
       member.school, member.interest, member.role, member.joinedAt]]);
-    return { ok: true, member: publicMember_(member) };
+    return { ok: true, member: publicMemberWithToken_(member) };
   }
 
   if (payload.action === 'login') {
     var loggedIn = verifyMember_(members, cleanText_(payload.id, 20), payload.password);
     if (!loggedIn) return { ok: false, error: '아이디 또는 비밀번호가 맞지 않아요.' };
-    return { ok: true, member: publicMember_(loggedIn) };
+    return { ok: true, member: publicMemberWithToken_(loggedIn) };
   }
 
   if (payload.action === 'members') {
@@ -1664,6 +1722,114 @@ function handleMemberAction_(payload) {
   }
 
   return { ok: false, error: '알 수 없는 요청이에요.' };
+}
+
+// =========================================================================
+// 로그인 토큰: 가입/로그인 때 발급하고, 저장·전체 조회·댓글 요청에서 검증한다.
+// 토큰 = SHA-256(아이디 + ':' + 저장된 비밀번호해시 + ':' + 서버 비밀값)
+// =========================================================================
+
+function boardSecret_() {
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty('BOARD_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    props.setProperty('BOARD_SECRET', secret);
+  }
+  return secret;
+}
+
+function sha256Hex_(text) {
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+
+function memberToken_(member) {
+  return sha256Hex_(member.id + ':' + member.passwordHash + ':' + boardSecret_());
+}
+
+function publicMemberWithToken_(member) {
+  var pub = publicMember_(member);
+  pub.token = memberToken_(member);
+  return pub;
+}
+
+/** auth {id, token} 검증. 통과하면 회원 객체, 아니면 null. */
+function verifyAuth_(auth) {
+  if (!auth || !auth.id || !auth.token) return null;
+  var member = findMember_(readMembers_(), cleanText_(auth.id, 20));
+  if (!member) return null;
+  return String(auth.token) === memberToken_(member) ? member : null;
+}
+
+// =========================================================================
+// 댓글 (로그인한 회원만 보고 쓸 수 있다)
+// =========================================================================
+
+function readComments_() {
+  ensureSheets_();
+  return readRows_(SHEET_COMMENTS, COMMENT_HEADERS.length)
+    .filter(function (row) { return String(row[0] || '').trim() !== ''; })
+    .map(function (row) {
+      return {
+        id: String(row[0]),
+        itemId: String(row[1] || ''),
+        memberId: String(row[2] || ''),
+        nickname: String(row[3] || ''),
+        content: String(row[4] || ''),
+        createdAt: toIso_(row[5])
+      };
+    })
+    .sort(function (a, b) { return timeOf_(a.createdAt) - timeOf_(b.createdAt); });
+}
+
+function writeComments_(comments) {
+  writeRows_(SHEET_COMMENTS, COMMENT_HEADERS, comments.map(function (c) {
+    return [c.id, c.itemId, c.memberId, c.nickname, c.content, c.createdAt];
+  }));
+}
+
+function handleCommentAction_(payload) {
+  var member = verifyAuth_(payload.auth);
+  if (!member) return { ok: false, error: '로그인이 필요해요.' };
+
+  if (payload.action === 'commentAdd') {
+    var itemId = cleanText_(payload.itemId, 100);
+    var content = cleanText_(payload.content, 500);
+    if (!content) return { ok: false, error: '댓글 내용을 입력해 주세요.' };
+    var exists = readAll_().items.some(function (item) { return item.id === itemId; });
+    if (!exists) return { ok: false, error: '해당 글을 찾을 수 없어요.' };
+    var comments = readComments_();
+    comments.push({
+      id: 'cmt-' + new Date().getTime() + '-' + Utilities.getUuid().slice(0, 8),
+      itemId: itemId,
+      memberId: member.id,
+      nickname: member.nickname,
+      content: content,
+      createdAt: new Date().toISOString()
+    });
+    writeComments_(comments);
+    return { ok: true, comments: readComments_() };
+  }
+
+  if (payload.action === 'commentDelete') {
+    var commentId = cleanText_(payload.commentId, 100);
+    var all = readComments_();
+    var target = null;
+    all.forEach(function (c) { if (c.id === commentId) target = c; });
+    if (!target) return { ok: false, error: '해당 댓글을 찾을 수 없어요.' };
+    if (target.memberId !== member.id && member.role !== 'admin') {
+      return { ok: false, error: '본인 댓글만 삭제할 수 있어요.' };
+    }
+    writeComments_(all.filter(function (c) { return c.id !== commentId; }));
+    return { ok: true, comments: readComments_() };
+  }
+
+  return { ok: false, error: '알 수 없는 요청이에요.' };
 }`;
 
       const SUBJECT_KEYWORDS = {
@@ -1682,7 +1848,7 @@ function handleMemberAction_(payload) {
         '자료 공유': ['학습지', '자료', '활동지', '평가', 'ppt']
       };
 
-      const modalCloseOrder = ['confirm-modal', 'members-modal', 'auth-modal', 'sync-modal', 'category-modal', 'bulk-modal', 'item-modal'];
+      const modalCloseOrder = ['confirm-modal', 'members-modal', 'comments-modal', 'auth-modal', 'sync-modal', 'category-modal', 'bulk-modal', 'item-modal'];
 
       // =========================================================================
       // 2. 앱 상태 & 동기화 직렬화 큐
@@ -1710,7 +1876,9 @@ function handleMemberAction_(payload) {
         editingCategoryName: '',
         editingCategoryColor: 'slate',
         deletedIds: [],
-        deletedCategories: []
+        deletedCategories: [],
+        comments: [],
+        commentItemId: null
       };
 
       const syncQueue = {
@@ -1752,7 +1920,7 @@ function handleMemberAction_(payload) {
         return trimmed.toLowerCase().replace(/\/+$/, '');
       }
 
-      const ICON_PATHS = {"search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-4.3-4.3\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "download": "<path d=\"M12 3v12m0 0 4-4m-4 4-4-4\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "upload": "<path d=\"M12 15V3m0 0 4 4m-4-4L8 7\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "trash-2": "<path d=\"M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7\"/><path d=\"M10 11v6M14 11v6\"/>", "sparkles": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z\"/><path d=\"M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z\"/>", "folder-open": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2H5.6a2 2 0 0 0-1.9 1.4L2 19h18l1.6-7.4A2 2 0 0 0 19.7 9H3V7Z\"/>", "tag": "<path d=\"M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4L12 2Z\"/><circle cx=\"7\" cy=\"7\" r=\"1.5\"/>", "arrow-up-down": "<path d=\"m8 4-4 4 4 4M4 8h16m-4 12 4-4-4-4m4 4H4\"/>", "arrow-down": "<path d=\"M12 5v14m0 0 6-6m-6 6-6-6\"/>", "chevron-up": "<path d=\"m6 15 6-6 6 6\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "cloud": "<path d=\"M17.5 19a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 12 4 4 0 0 0 6 19h11.5Z\"/>", "cloud-download": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 12v9m0 0 3-3m-3 3-3-3\"/>", "cloud-upload": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 21v-9m0 0 3 3m-3-3-3 3\"/>", "copy": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/>", "external-link": "<path d=\"M15 3h6v6M21 3l-9 9\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>", "inbox": "<path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z\"/>", "link-2": "<path d=\"M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 1 1 0 10h-2M8 12h8\"/>", "pencil": "<path d=\"M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>", "shield-alert": "<path d=\"M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z\"/><path d=\"M12 8v4m0 4h.01\"/>", "sliders-horizontal": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "calendar-plus": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4M12 13v6M9 16h6\"/>", "alert-triangle": "<path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z\"/><path d=\"M12 9v4m0 4h.01\"/>", "alert-circle": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v4m0 4h.01\"/>", "check-circle-2": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.5 2.5 5-5.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 16v-4m0-4h.01\"/>", "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.5 2.9-5.5 6.5-5.5s6.5 2 6.5 5.5\"/><path d=\"M16 5.2a3.5 3.5 0 0 1 0 5.6M18.5 14.9c1.9.8 3 2.5 3 5.1\"/>", "log-out": "<path d=\"M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3\"/><path d=\"m16 17 5-5-5-5M21 12H9\"/>", "user-plus": "<circle cx=\"10\" cy=\"8\" r=\"4\"/><path d=\"M2 21c0-4 3.6-6 8-6 1.5 0 2.9.3 4 .8\"/><path d=\"M19 16v6M16 19h6\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 3.6-6 8-6s8 2 8 6\"/>"};
+      const ICON_PATHS = {"search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-4.3-4.3\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "download": "<path d=\"M12 3v12m0 0 4-4m-4 4-4-4\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "upload": "<path d=\"M12 15V3m0 0 4 4m-4-4L8 7\"/><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"/>", "trash-2": "<path d=\"M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7\"/><path d=\"M10 11v6M14 11v6\"/>", "sparkles": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z\"/><path d=\"M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z\"/>", "folder-open": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2H5.6a2 2 0 0 0-1.9 1.4L2 19h18l1.6-7.4A2 2 0 0 0 19.7 9H3V7Z\"/>", "tag": "<path d=\"M12 2H2v10l9.3 9.3a1 1 0 0 0 1.4 0l8.6-8.6a1 1 0 0 0 0-1.4L12 2Z\"/><circle cx=\"7\" cy=\"7\" r=\"1.5\"/>", "arrow-up-down": "<path d=\"m8 4-4 4 4 4M4 8h16m-4 12 4-4-4-4m4 4H4\"/>", "arrow-down": "<path d=\"M12 5v14m0 0 6-6m-6 6-6-6\"/>", "chevron-up": "<path d=\"m6 15 6-6 6 6\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "cloud": "<path d=\"M17.5 19a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 12 4 4 0 0 0 6 19h11.5Z\"/>", "cloud-download": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 12v9m0 0 3-3m-3 3-3-3\"/>", "cloud-upload": "<path d=\"M17.5 18a4.5 4.5 0 0 0 .4-9A7 7 0 0 0 4.3 11 4 4 0 0 0 6 18h3\"/><path d=\"M12 21v-9m0 0 3 3m-3-3-3 3\"/>", "copy": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"/>", "external-link": "<path d=\"M15 3h6v6M21 3l-9 9\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>", "inbox": "<path d=\"M22 12h-6l-2 3h-4l-2-3H2\"/><path d=\"M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z\"/>", "link-2": "<path d=\"M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 1 1 0 10h-2M8 12h8\"/>", "pencil": "<path d=\"M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z\"/>", "shield-alert": "<path d=\"M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z\"/><path d=\"M12 8v4m0 4h.01\"/>", "sliders-horizontal": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "calendar-plus": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4M12 13v6M9 16h6\"/>", "alert-triangle": "<path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z\"/><path d=\"M12 9v4m0 4h.01\"/>", "alert-circle": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v4m0 4h.01\"/>", "check-circle-2": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8.5 12.5 2.5 2.5 5-5.5\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 16v-4m0-4h.01\"/>", "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.5 2.9-5.5 6.5-5.5s6.5 2 6.5 5.5\"/><path d=\"M16 5.2a3.5 3.5 0 0 1 0 5.6M18.5 14.9c1.9.8 3 2.5 3 5.1\"/>", "log-out": "<path d=\"M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3\"/><path d=\"m16 17 5-5-5-5M21 12H9\"/>", "user-plus": "<circle cx=\"10\" cy=\"8\" r=\"4\"/><path d=\"M2 21c0-4 3.6-6 8-6 1.5 0 2.9.3 4 .8\"/><path d=\"M19 16v6M16 19h6\"/>", "message-circle": "<path d=\"M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 3.6-6 8-6s8 2 8 6\"/>"};
 
       // 외부 아이콘 라이브러리 없이 인라인 SVG로 교체 (미리보기·오프라인에서도 표시)
       function refreshIcons(root) {
@@ -2112,6 +2280,7 @@ function handleMemberAction_(payload) {
             const sentDeletedIds = state.deletedIds.slice();
             const sentDeletedCategories = state.deletedCategories.slice();
             const bodyStr = JSON.stringify({
+              auth: getAuth(),
               items: state.items,
               categories: state.categories,
               deletedIds: sentDeletedIds,
@@ -2136,6 +2305,11 @@ function handleMemberAction_(payload) {
               // 서버가 병합한 최신 목록을 돌려주면 그대로 반영 (다른 선생님 글 포함)
               let mergedData = null;
               try { mergedData = JSON.parse(await response.text()); } catch (parseErr) {}
+              if (mergedData && mergedData.ok === false) {
+                if (mergedData.error === '로그인이 필요해요.') expireSession();
+                throw new Error(mergedData.error || '저장 거부');
+              }
+              if (mergedData && Array.isArray(mergedData.comments)) state.comments = mergedData.comments;
               lastSuccess = true;
               state.lastSyncedAt = new Date().toISOString();
               if (mergedData && Array.isArray(mergedData.items) && state.mutationVersion === sentVersion) {
@@ -2195,16 +2369,29 @@ function handleMemberAction_(payload) {
 
         const pullStartVersion = state.mutationVersion;
         try {
+          const auth = getAuth();
           const sep = apiUrl.includes('?') ? '&' : '?';
-          const response = await fetch(`${apiUrl}${sep}t=${Date.now()}`, {
-            method: 'GET',
-            cache: 'no-store'
-          });
+          const response = auth
+            ? await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'list', auth })
+              })
+            : await fetch(`${apiUrl}${sep}t=${Date.now()}`, {
+                method: 'GET',
+                cache: 'no-store'
+              });
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
           const rawText = await response.text();
           const data = rawText ? JSON.parse(rawText) : { items: [], categories: [] };
+          if (data && data.ok === false && data.error === '로그인이 필요해요.') {
+            expireSession();
+            return;
+          }
+          if (data && Array.isArray(data.comments)) state.comments = data.comments;
+          if (!getAuth()) state.comments = [];
 
           // 자동 불러오기 중 로컬 수정이 발생하면 덮어쓰지 않고 로컬 변경사항을 먼저 업로드
           if (!showFeedback && (state.hasUnsyncedChanges || state.mutationVersion !== pullStartVersion)) {
@@ -2649,6 +2836,7 @@ function handleMemberAction_(payload) {
 
                 <div class="flex items-center gap-1.5">
                   ${primaryActionHtml}
+                  ${guestView ? '' : `<button type="button" data-action="open-comments" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors shrink-0"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i><span>댓글 ${state.comments.filter(c => c.itemId === item.id).length}</span></button>`}
                 </div>
               </div>
             </article>
@@ -3776,6 +3964,11 @@ function handleMemberAction_(payload) {
             renderPurposeTags();
             renderCards();
             document.getElementById('board-list-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (action === 'open-comments') {
+            if (!requireLogin()) return;
+            openCommentsModal(actionEl.dataset.id);
+          } else if (action === 'delete-comment') {
+            deleteComment(actionEl.dataset.id);
           } else if (action === 'guest-link') {
             requireLogin();
           } else if (action === 'copy-url') {
@@ -3970,9 +4163,11 @@ function handleMemberAction_(payload) {
         const logoutBtn = document.getElementById('btn-logout');
         if (logoutBtn) logoutBtn.addEventListener('click', () => {
           saveCurrentMember(null);
+          state.comments = [];
           renderAuthArea();
           renderAll();
           showToast('로그아웃했어요.', 'info');
+          pullFromGoogleSheets(false);
         });
       }
 
@@ -4009,6 +4204,73 @@ function handleMemberAction_(payload) {
         renderAll();
         closeModal('auth-modal');
         showToast(message, 'success');
+        pullFromGoogleSheets(false);
+      }
+
+      function renderCommentsList() {
+        const list = document.getElementById('comments-list');
+        const member = getCurrentMember();
+        const comments = state.comments.filter(c => c.itemId === state.commentItemId);
+        if (!comments.length) {
+          list.innerHTML = '<p class="text-xs text-slate-500 py-4">아직 댓글이 없어요.</p>';
+          return;
+        }
+        list.innerHTML = comments.map(c => {
+          const canDelete = member && (c.memberId === member.id || member.role === 'admin');
+          const deleteBtn = canDelete
+            ? `<button type="button" data-action="delete-comment" data-id="${escapeHtml(c.id)}" class="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="댓글 삭제"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+            : '';
+          return `<div class="flex items-start gap-2 py-2.5 border-b border-slate-100">
+            <div class="flex-1 min-w-0">
+              <p class="flex items-center gap-1.5 text-xs font-bold text-slate-800"><span class="truncate">${escapeHtml(c.nickname || c.memberId)}</span><span class="text-[11px] font-normal text-slate-400 shrink-0">${escapeHtml(formatDateShort(c.createdAt))}</span></p>
+              <p class="mt-0.5 text-sm text-slate-600 leading-relaxed break-words">${escapeHtml(c.content)}</p>
+            </div>
+            ${deleteBtn}
+          </div>`;
+        }).join('');
+        refreshIcons(list);
+      }
+
+      function openCommentsModal(itemId) {
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+        state.commentItemId = itemId;
+        document.getElementById('comments-title').textContent = item.title;
+        document.getElementById('comment-input').value = '';
+        renderCommentsList();
+        openModal('comments-modal');
+        setTimeout(() => document.getElementById('comment-input').focus(), 40);
+      }
+
+      async function postCommentAction(payload) {
+        const apiUrl = getApiUrl();
+        if (!apiUrl) return null;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, auth: getAuth() })
+        });
+        const data = JSON.parse(await response.text());
+        if (data && data.ok === false && data.error === '로그인이 필요해요.') {
+          closeModal('comments-modal');
+          expireSession();
+          return null;
+        }
+        if (data && Array.isArray(data.comments)) {
+          state.comments = data.comments;
+          renderCommentsList();
+          renderCards();
+        }
+        return data;
+      }
+
+      async function deleteComment(commentId) {
+        try {
+          const data = await postCommentAction({ action: 'commentDelete', commentId });
+          if (data && !data.ok) showToast(data.error || '댓글 삭제에 실패했어요.', 'error');
+        } catch (err) {
+          showToast('댓글 삭제에 실패했어요.', 'error');
+        }
       }
 
       function openMembersModal() {
@@ -4074,6 +4336,20 @@ function handleMemberAction_(payload) {
       function bindAuthEvents() {
         document.getElementById('auth-tab-login').addEventListener('click', () => setAuthTab('login'));
         document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthTab('signup'));
+
+        document.getElementById('comment-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const input = document.getElementById('comment-input');
+          const content = input.value.trim();
+          if (!content || !state.commentItemId) return;
+          input.value = '';
+          try {
+            const data = await postCommentAction({ action: 'commentAdd', itemId: state.commentItemId, content });
+            if (data && !data.ok) showToast(data.error || '댓글 등록에 실패했어요.', 'error');
+          } catch (err) {
+            showToast('댓글 등록에 실패했어요.', 'error');
+          }
+        });
 
         document.getElementById('login-form').addEventListener('submit', async e => {
           e.preventDefault();

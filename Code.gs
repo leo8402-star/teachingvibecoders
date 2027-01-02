@@ -25,18 +25,31 @@ var SHEET_CATEGORIES = '카테고리';
 var SHEET_TOMBSTONES = '삭제기록';
 var SHEET_META = '설정';
 var SHEET_MEMBERS = '회원';
+var SHEET_COMMENTS = '댓글';
 
 var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
 var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일'];
+var COMMENT_HEADERS = ['id', '글id', '아이디', '이름(닉네임)', '내용', '작성일'];
 var MAX_ITEMS = 2000;
 
 function doGet() {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    return jsonOutput_(readAll_());
+    // 인증 없는 조회는 제목·카테고리만 반환한다. 링크·태그·메모·작성자는 로그인 후에만.
+    var data = readAll_();
+    return jsonOutput_({
+      items: data.items.map(function (item) {
+        return {
+          id: item.id, title: item.title, subject: item.subject,
+          createdAt: item.createdAt, updatedAt: item.updatedAt
+        };
+      }),
+      categories: data.categories,
+      updatedAt: data.updatedAt
+    });
   } finally {
     lock.releaseLock();
   }
@@ -56,8 +69,16 @@ function doPost(e) {
         payload.action === 'members' || payload.action === 'deleteMember') {
       return jsonOutput_(handleMemberAction_(payload));
     }
-    mergeAndSave_(payload);
+    if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
+      return jsonOutput_(handleCommentAction_(payload));
+    }
+    // 전체 조회와 저장은 로그인 토큰이 있어야 한다.
+    if (!verifyAuth_(payload.auth)) {
+      return jsonOutput_({ ok: false, error: '로그인이 필요해요.' });
+    }
+    if (payload.action !== 'list') mergeAndSave_(payload);
     var result = readAll_();
+    result.comments = readComments_();
     result.ok = true;
     return jsonOutput_(result);
   } finally {
@@ -82,6 +103,7 @@ function ensureSheets_() {
   ensureSheet_(ss, SHEET_CATEGORIES, CATEGORY_HEADERS);
   ensureSheet_(ss, SHEET_TOMBSTONES, TOMBSTONE_HEADERS);
   ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
+  ensureSheet_(ss, SHEET_COMMENTS, COMMENT_HEADERS);
   var meta = ensureSheet_(ss, SHEET_META, ['키', '값']);
   return { ss: ss, meta: meta };
 }
@@ -397,17 +419,18 @@ function handleMemberAction_(payload) {
     };
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ensureSheet_(ss, SHEET_MEMBERS, MEMBER_HEADERS);
+  ensureSheet_(ss, SHEET_COMMENTS, COMMENT_HEADERS);
     var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, MEMBER_HEADERS.length);
     range.setNumberFormat('@');
     range.setValues([[member.id, member.nickname, member.passwordHash, member.salt,
       member.school, member.interest, member.role, member.joinedAt]]);
-    return { ok: true, member: publicMember_(member) };
+    return { ok: true, member: publicMemberWithToken_(member) };
   }
 
   if (payload.action === 'login') {
     var loggedIn = verifyMember_(members, cleanText_(payload.id, 20), payload.password);
     if (!loggedIn) return { ok: false, error: '아이디 또는 비밀번호가 맞지 않아요.' };
-    return { ok: true, member: publicMember_(loggedIn) };
+    return { ok: true, member: publicMemberWithToken_(loggedIn) };
   }
 
   if (payload.action === 'members') {
@@ -430,6 +453,114 @@ function handleMemberAction_(payload) {
       return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt];
     }));
     return { ok: true, members: remaining.map(publicMember_) };
+  }
+
+  return { ok: false, error: '알 수 없는 요청이에요.' };
+}
+
+// =========================================================================
+// 로그인 토큰: 가입/로그인 때 발급하고, 저장·전체 조회·댓글 요청에서 검증한다.
+// 토큰 = SHA-256(아이디 + ':' + 저장된 비밀번호해시 + ':' + 서버 비밀값)
+// =========================================================================
+
+function boardSecret_() {
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty('BOARD_SECRET');
+  if (!secret) {
+    secret = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    props.setProperty('BOARD_SECRET', secret);
+  }
+  return secret;
+}
+
+function sha256Hex_(text) {
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) {
+    var v = (b + 256) % 256;
+    return (v < 16 ? '0' : '') + v.toString(16);
+  }).join('');
+}
+
+function memberToken_(member) {
+  return sha256Hex_(member.id + ':' + member.passwordHash + ':' + boardSecret_());
+}
+
+function publicMemberWithToken_(member) {
+  var pub = publicMember_(member);
+  pub.token = memberToken_(member);
+  return pub;
+}
+
+/** auth {id, token} 검증. 통과하면 회원 객체, 아니면 null. */
+function verifyAuth_(auth) {
+  if (!auth || !auth.id || !auth.token) return null;
+  var member = findMember_(readMembers_(), cleanText_(auth.id, 20));
+  if (!member) return null;
+  return String(auth.token) === memberToken_(member) ? member : null;
+}
+
+// =========================================================================
+// 댓글 (로그인한 회원만 보고 쓸 수 있다)
+// =========================================================================
+
+function readComments_() {
+  ensureSheets_();
+  return readRows_(SHEET_COMMENTS, COMMENT_HEADERS.length)
+    .filter(function (row) { return String(row[0] || '').trim() !== ''; })
+    .map(function (row) {
+      return {
+        id: String(row[0]),
+        itemId: String(row[1] || ''),
+        memberId: String(row[2] || ''),
+        nickname: String(row[3] || ''),
+        content: String(row[4] || ''),
+        createdAt: toIso_(row[5])
+      };
+    })
+    .sort(function (a, b) { return timeOf_(a.createdAt) - timeOf_(b.createdAt); });
+}
+
+function writeComments_(comments) {
+  writeRows_(SHEET_COMMENTS, COMMENT_HEADERS, comments.map(function (c) {
+    return [c.id, c.itemId, c.memberId, c.nickname, c.content, c.createdAt];
+  }));
+}
+
+function handleCommentAction_(payload) {
+  var member = verifyAuth_(payload.auth);
+  if (!member) return { ok: false, error: '로그인이 필요해요.' };
+
+  if (payload.action === 'commentAdd') {
+    var itemId = cleanText_(payload.itemId, 100);
+    var content = cleanText_(payload.content, 500);
+    if (!content) return { ok: false, error: '댓글 내용을 입력해 주세요.' };
+    var exists = readAll_().items.some(function (item) { return item.id === itemId; });
+    if (!exists) return { ok: false, error: '해당 글을 찾을 수 없어요.' };
+    var comments = readComments_();
+    comments.push({
+      id: 'cmt-' + new Date().getTime() + '-' + Utilities.getUuid().slice(0, 8),
+      itemId: itemId,
+      memberId: member.id,
+      nickname: member.nickname,
+      content: content,
+      createdAt: new Date().toISOString()
+    });
+    writeComments_(comments);
+    return { ok: true, comments: readComments_() };
+  }
+
+  if (payload.action === 'commentDelete') {
+    var commentId = cleanText_(payload.commentId, 100);
+    var all = readComments_();
+    var target = null;
+    all.forEach(function (c) { if (c.id === commentId) target = c; });
+    if (!target) return { ok: false, error: '해당 댓글을 찾을 수 없어요.' };
+    if (target.memberId !== member.id && member.role !== 'admin') {
+      return { ok: false, error: '본인 댓글만 삭제할 수 있어요.' };
+    }
+    writeComments_(all.filter(function (c) { return c.id !== commentId; }));
+    return { ok: true, comments: readComments_() };
   }
 
   return { ok: false, error: '알 수 없는 요청이에요.' };
