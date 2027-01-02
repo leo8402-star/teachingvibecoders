@@ -30,7 +30,7 @@ var SHEET_COMMENTS = '댓글';
 var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일', '작성자아이디'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
-var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일', '이름'];
+var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일', '이름', '이메일'];
 var COMMENT_HEADERS = ['id', '글id', '아이디', '이름(닉네임)', '내용', '작성일'];
 var MAX_ITEMS = 2000;
 
@@ -68,7 +68,8 @@ function doPost(e) {
     if (payload.action === 'signup' || payload.action === 'login' ||
         payload.action === 'members' || payload.action === 'deleteMember' ||
         payload.action === 'approveMember' || payload.action === 'updateNickname' ||
-        payload.action === 'changePassword') {
+        payload.action === 'changePassword' || payload.action === 'resetPassword' ||
+        payload.action === 'forgotPassword') {
       return jsonOutput_(handleMemberAction_(payload));
     }
     if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
@@ -398,7 +399,8 @@ function readMembers_() {
         interest: String(row[5] || ''),
         role: String(row[6] || 'member'),
         joinedAt: toIso_(row[7]),
-        name: String(row[8] || '')
+        name: String(row[8] || ''),
+        email: String(row[9] || '')
       };
     });
 }
@@ -411,6 +413,7 @@ function publicMember_(member) {
     school: member.school,
     interest: member.interest,
     role: member.role,
+    email: member.email || '',
     joinedAt: member.joinedAt
   };
 }
@@ -449,6 +452,10 @@ function handleMemberAction_(payload) {
     if (!nickname) return { ok: false, error: '닉네임을 입력해 주세요.' };
     if (nickname.length > 20) return { ok: false, error: '닉네임은 20자 이내로 입력해 주세요.' };
     if (password.length < 4) return { ok: false, error: '비밀번호는 4자 이상으로 입력해 주세요.' };
+    var email = String(payload.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { ok: false, error: '이메일을 올바르게 입력해 주세요.' };
+    }
     if (findMember_(members, id)) return { ok: false, error: '이미 사용 중인 아이디예요.' };
     var salt = makeSalt_();
     var member = {
@@ -459,6 +466,7 @@ function handleMemberAction_(payload) {
       salt: salt,
       school: cleanText_(payload.school, 50),
       interest: cleanText_(payload.interest, 100),
+      email: email,
       role: id === 'admin' ? 'admin' : 'pending',
       joinedAt: new Date().toISOString()
     };
@@ -468,7 +476,7 @@ function handleMemberAction_(payload) {
     var range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, MEMBER_HEADERS.length);
     range.setNumberFormat('@');
     range.setValues([[member.id, member.nickname, member.passwordHash, member.salt,
-      member.school, member.interest, member.role, member.joinedAt, member.name]]);
+      member.school, member.interest, member.role, member.joinedAt, member.name, member.email]]);
     if (member.role === 'pending') {
       return { ok: true, pending: true, member: publicMember_(member) };
     }
@@ -503,7 +511,7 @@ function handleMemberAction_(payload) {
     }
     approveTarget.role = 'member';
     writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
-      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
     }));
     return { ok: true, members: members.map(publicMember_) };
   }
@@ -518,7 +526,7 @@ function handleMemberAction_(payload) {
     if (!target) return { ok: false, error: '해당 회원을 찾을 수 없어요.' };
     var remaining = members.filter(function (m) { return m.id !== targetId; });
     writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, remaining.map(function (m) {
-      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
     }));
     return { ok: true, members: remaining.map(publicMember_) };
   }
@@ -536,7 +544,7 @@ function handleMemberAction_(payload) {
     var meRow = findMember_(members, me.id);
     meRow.nickname = newNickname;
     writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
-      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
     }));
     return { ok: true, member: publicMemberWithToken_(meRow) };
   }
@@ -555,10 +563,55 @@ function handleMemberAction_(payload) {
     pwRow.salt = makeSalt_();
     pwRow.passwordHash = hashPassword_(pwRow.salt, newPassword);
     writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
-      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
     }));
     // 해시가 바뀌어 토큰도 새로 발급된다(옛 토큰은 무효).
     return { ok: true, member: publicMemberWithToken_(pwRow) };
+  }
+
+  if (payload.action === 'resetPassword') {
+    if (!verifyAdmin_(members, payload)) {
+      return { ok: false, error: '관리자만 비밀번호를 초기화할 수 있어요.' };
+    }
+    var resetId = cleanText_(payload.targetId, 20);
+    var resetTarget = findMember_(members, resetId);
+    if (!resetTarget) return { ok: false, error: '해당 회원을 찾을 수 없어요.' };
+    var tempPassword = String(payload.newPassword || '');
+    if (tempPassword.length < 4) {
+      return { ok: false, error: '임시 비밀번호는 4자 이상으로 입력해 주세요.' };
+    }
+    resetTarget.salt = makeSalt_();
+    resetTarget.passwordHash = hashPassword_(resetTarget.salt, tempPassword);
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
+    }));
+    // 해시가 바뀌어 대상 회원의 기존 토큰은 무효가 된다.
+    return { ok: true, members: members.map(publicMember_) };
+  }
+
+  if (payload.action === 'forgotPassword') {
+    // 계정 존재 여부를 노출하지 않도록 응답은 항상 같다.
+    var forgotId = cleanText_(payload.id, 20);
+    var forgotEmail = String(payload.email || '').trim().toLowerCase();
+    var forgotTarget = findMember_(members, forgotId);
+    if (forgotTarget && forgotTarget.role !== 'pending' &&
+        forgotTarget.email && forgotTarget.email.toLowerCase() === forgotEmail) {
+      var props = PropertiesService.getScriptProperties();
+      var lastSent = Number(props.getProperty('RESET_MAIL_' + forgotId) || 0);
+      if (Date.now() - lastSent >= 10 * 60 * 1000) {
+        var tempPw = Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+        forgotTarget.salt = makeSalt_();
+        forgotTarget.passwordHash = hashPassword_(forgotTarget.salt, tempPw);
+        writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
+          return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
+        }));
+        MailApp.sendEmail(forgotTarget.email,
+          '[경운초 교사 코딩 동아리] 임시 비밀번호 안내',
+          '임시 비밀번호: ' + tempPw + '\n로그인 후 내 정보 수정에서 비밀번호를 바꿔 주세요.');
+        props.setProperty('RESET_MAIL_' + forgotId, String(Date.now()));
+      }
+    }
+    return { ok: true };
   }
 
   return { ok: false, error: '알 수 없는 요청이에요.' };
