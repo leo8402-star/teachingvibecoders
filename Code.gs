@@ -27,7 +27,7 @@ var SHEET_META = '설정';
 var SHEET_MEMBERS = '회원';
 var SHEET_COMMENTS = '댓글';
 
-var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일'];
+var ITEM_HEADERS = ['id', '제목', 'URL', '카테고리', '태그(JSON)', '메모', '공유한 선생님', '등록일', '수정일', '작성자아이디'];
 var CATEGORY_HEADERS = ['이름', '색상', '수정일'];
 var TOMBSTONE_HEADERS = ['종류(item/category)', '키(id 또는 이름)', '삭제일'];
 var MEMBER_HEADERS = ['아이디', '이름(닉네임)', '비밀번호해시', '솔트', '소속학교', '관심분야', '권한', '가입일'];
@@ -73,10 +73,11 @@ function doPost(e) {
       return jsonOutput_(handleCommentAction_(payload));
     }
     // 전체 조회와 저장은 로그인 토큰이 있어야 한다.
-    if (!verifyAuth_(payload.auth)) {
+    var member = verifyAuth_(payload.auth);
+    if (!member) {
       return jsonOutput_({ ok: false, error: '로그인이 필요해요.' });
     }
-    if (payload.action !== 'list') mergeAndSave_(payload);
+    if (payload.action !== 'list') mergeAndSave_(payload, member);
     var result = readAll_();
     result.comments = readComments_();
     result.ok = true;
@@ -119,6 +120,16 @@ function ensureSheet_(ss, name, headers) {
     range.setValues([headers]);
     range.setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else {
+    // 열이 새로 추가된 경우(작성자아이디 등) 비어 있는 헤더 칸만 채운다.
+    for (var i = 0; i < headers.length; i++) {
+      if (String(firstRow[i] || '').trim() === '') {
+        var cell = sheet.getRange(1, i + 1, 1, 1);
+        cell.setNumberFormat('@');
+        cell.setValues([[headers[i]]]);
+        cell.setFontWeight('bold');
+      }
+    }
   }
   return sheet;
 }
@@ -187,7 +198,8 @@ function readAll_() {
         note: String(row[5] || ''),
         author: String(row[6] || ''),
         createdAt: toIso_(row[7]),
-        updatedAt: toIso_(row[8])
+        updatedAt: toIso_(row[8]),
+        ownerId: String(row[9] || '')
       };
     });
 
@@ -210,9 +222,17 @@ function readAll_() {
   return { items: items, categories: categories, updatedAt: updatedAt };
 }
 
-function mergeAndSave_(payload) {
+function mergeAndSave_(payload, member) {
   ensureSheets_();
   var current = readAll_();
+  var isAdmin = member && member.role === 'admin';
+  // 글 소유권: 본인 글(ownerId 일치)이나 관리자만 수정·삭제할 수 있다.
+  // 기존 글(ownerId 빈 값)은 관리자만 수정·삭제할 수 있다.
+  var currentById = {};
+  current.items.forEach(function (item) { currentById[item.id] = item; });
+  function canEditItem_(item) {
+    return isAdmin || (item && item.ownerId !== '' && item.ownerId === member.id);
+  }
 
   // 삭제 기록 불러오기
   var tombstones = {}; // "item:id" / "category:이름" -> 삭제일 ISO
@@ -230,11 +250,17 @@ function mergeAndSave_(payload) {
   }
 
   (Array.isArray(payload.deletedIds) ? payload.deletedIds : []).forEach(function (entry) {
-    if (entry && entry.id) addTombstone('item', String(entry.id), toIso_(entry.deletedAt));
+    if (!entry || !entry.id) return;
+    // 남의 글 삭제 기록은 무시한다. 서버에 없는 글은 관리자만 기록할 수 있다.
+    if (!canEditItem_(currentById[String(entry.id)])) return;
+    addTombstone('item', String(entry.id), toIso_(entry.deletedAt));
   });
-  (Array.isArray(payload.deletedCategories) ? payload.deletedCategories : []).forEach(function (entry) {
-    if (entry && entry.name) addTombstone('category', String(entry.name), toIso_(entry.deletedAt));
-  });
+  // 카테고리 삭제는 관리자만 반영한다.
+  if (isAdmin) {
+    (Array.isArray(payload.deletedCategories) ? payload.deletedCategories : []).forEach(function (entry) {
+      if (entry && entry.name) addTombstone('category', String(entry.name), toIso_(entry.deletedAt));
+    });
+  }
 
   // 게시글 병합: id 기준, 더 최근에 수정된 쪽이 이긴다. 다른 선생님 글은 건드리지 않는다.
   var itemMap = {};
@@ -252,11 +278,20 @@ function mergeAndSave_(payload) {
       note: cleanText_(raw.note, 2000),
       author: cleanText_(raw.author, 50),
       createdAt: toIso_(raw.createdAt) || new Date().toISOString(),
-      updatedAt: toIso_(raw.updatedAt) || new Date().toISOString()
+      updatedAt: toIso_(raw.updatedAt) || new Date().toISOString(),
+      ownerId: ''
     };
+    var existing = itemMap[item.id];
+    if (existing) {
+      // 기존 글은 본인/관리자만 수정할 수 있고, ownerId는 클라이언트가 바꿀 수 없다.
+      if (!canEditItem_(existing)) return;
+      item.ownerId = existing.ownerId;
+    } else {
+      // 새 글의 작성자는 로그인한 회원으로 강제 기록한다.
+      item.ownerId = member.id;
+    }
     var deletedAt = tombstones['item:' + item.id];
     if (deletedAt && timeOf_(deletedAt) >= timeOf_(item.updatedAt)) return; // 삭제된 글 되살림 방지
-    var existing = itemMap[item.id];
     if (!existing || timeOf_(item.updatedAt) >= timeOf_(existing.updatedAt)) {
       itemMap[item.id] = item;
     }
@@ -272,7 +307,8 @@ function mergeAndSave_(payload) {
     .slice(0, MAX_ITEMS);
 
   // 카테고리 병합: 보낸 순서 우선 + 다른 선생님이 만든 카테고리는 뒤에 유지
-  var incomingCats = (Array.isArray(payload.categories) ? payload.categories : [])
+  // 카테고리 변경은 관리자만 반영하고, 일반 회원의 변경은 무시한다.
+  var incomingCats = (isAdmin && Array.isArray(payload.categories) ? payload.categories : [])
     .map(function (c) {
       return {
         name: cleanText_(c && c.name, 50),
@@ -311,7 +347,7 @@ function mergeAndSave_(payload) {
   // 저장
   writeRows_(SHEET_ITEMS, ITEM_HEADERS, mergedItems.map(function (item) {
     return [item.id, item.title, item.url, item.subject, JSON.stringify(item.purposes),
-      item.note, item.author, item.createdAt, item.updatedAt];
+      item.note, item.author, item.createdAt, item.updatedAt, item.ownerId || ''];
   }));
   writeRows_(SHEET_CATEGORIES, CATEGORY_HEADERS, mergedCategories.map(function (c) {
     return [c.name, c.color, c.updatedAt || ''];
