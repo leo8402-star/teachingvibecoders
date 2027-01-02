@@ -69,7 +69,7 @@ function doPost(e) {
         payload.action === 'members' || payload.action === 'deleteMember' ||
         payload.action === 'approveMember' || payload.action === 'updateNickname' ||
         payload.action === 'changePassword' || payload.action === 'resetPassword' ||
-        payload.action === 'forgotPassword') {
+        payload.action === 'forgotPassword' || payload.action === 'resetWithCode') {
       return jsonOutput_(handleMemberAction_(payload));
     }
     if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
@@ -431,9 +431,44 @@ function verifyMember_(members, id, password) {
   return hashPassword_(member.salt, String(password || '')) === member.passwordHash ? member : null;
 }
 
+// 로그인 시도 제한: 같은 아이디 5회 연속 실패 시 10분 잠금.
+function loginLockedUntil_(id) {
+  var props = PropertiesService.getScriptProperties();
+  var until = Number(props.getProperty('LOGIN_LOCK_' + id) || 0);
+  if (until && until <= Date.now()) {
+    props.deleteProperty('LOGIN_LOCK_' + id);
+    props.deleteProperty('LOGIN_FAIL_' + id);
+    return 0;
+  }
+  return until;
+}
+
+function recordPasswordFailure_(id) {
+  var props = PropertiesService.getScriptProperties();
+  var fails = Number(props.getProperty('LOGIN_FAIL_' + id) || 0) + 1;
+  props.setProperty('LOGIN_FAIL_' + id, String(fails));
+  if (fails >= 5) {
+    props.setProperty('LOGIN_LOCK_' + id, String(Date.now() + 10 * 60 * 1000));
+  }
+  return fails;
+}
+
+function clearPasswordFailures_(id) {
+  var props = PropertiesService.getScriptProperties();
+  props.deleteProperty('LOGIN_FAIL_' + id);
+  props.deleteProperty('LOGIN_LOCK_' + id);
+}
+
 function verifyAdmin_(members, payload) {
-  var admin = verifyMember_(members, cleanText_(payload.adminId, 20), payload.adminPassword);
-  return admin && admin.role === 'admin' ? admin : null;
+  var adminId = cleanText_(payload.adminId, 20);
+  if (loginLockedUntil_(adminId)) return null;
+  var admin = verifyMember_(members, adminId, payload.adminPassword);
+  if (!admin) {
+    if (findMember_(members, adminId)) recordPasswordFailure_(adminId);
+    return null;
+  }
+  clearPasswordFailures_(adminId);
+  return admin.role === 'admin' ? admin : null;
 }
 
 function handleMemberAction_(payload) {
@@ -451,7 +486,7 @@ function handleMemberAction_(payload) {
     if (name.length > 20) return { ok: false, error: '이름은 20자 이내로 입력해 주세요.' };
     if (!nickname) return { ok: false, error: '닉네임을 입력해 주세요.' };
     if (nickname.length > 20) return { ok: false, error: '닉네임은 20자 이내로 입력해 주세요.' };
-    if (password.length < 4) return { ok: false, error: '비밀번호는 4자 이상으로 입력해 주세요.' };
+    if (password.length < 8) return { ok: false, error: '비밀번호는 8자 이상으로 입력해 주세요.' };
     var email = String(payload.email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return { ok: false, error: '이메일을 올바르게 입력해 주세요.' };
@@ -484,8 +519,19 @@ function handleMemberAction_(payload) {
   }
 
   if (payload.action === 'login') {
-    var loggedIn = verifyMember_(members, cleanText_(payload.id, 20), payload.password);
-    if (!loggedIn) return { ok: false, error: '아이디 또는 비밀번호가 맞지 않아요.' };
+    var loginId = cleanText_(payload.id, 20);
+    if (loginLockedUntil_(loginId)) {
+      return { ok: false, error: '로그인 시도가 많아 10분 뒤에 다시 시도해 주세요.' };
+    }
+    var loggedIn = verifyMember_(members, loginId, payload.password);
+    if (!loggedIn) {
+      if (findMember_(members, loginId)) recordPasswordFailure_(loginId);
+      if (loginLockedUntil_(loginId)) {
+        return { ok: false, error: '로그인 시도가 많아 10분 뒤에 다시 시도해 주세요.' };
+      }
+      return { ok: false, error: '아이디 또는 비밀번호가 맞지 않아요.' };
+    }
+    clearPasswordFailures_(loginId);
     if (loggedIn.role === 'pending') {
       return { ok: false, error: '관리자 승인 후 로그인할 수 있어요.' };
     }
@@ -553,8 +599,8 @@ function handleMemberAction_(payload) {
     var mePw = verifyAuth_(payload.auth);
     if (!mePw) return { ok: false, error: '로그인이 필요해요.' };
     var newPassword = String(payload.newPassword || '');
-    if (newPassword.length < 4) {
-      return { ok: false, error: '새 비밀번호는 4자 이상으로 입력해 주세요.' };
+    if (newPassword.length < 8) {
+      return { ok: false, error: '새 비밀번호는 8자 이상으로 입력해 주세요.' };
     }
     var pwRow = findMember_(members, mePw.id);
     if (hashPassword_(pwRow.salt, String(payload.currentPassword || '')) !== pwRow.passwordHash) {
@@ -577,8 +623,8 @@ function handleMemberAction_(payload) {
     var resetTarget = findMember_(members, resetId);
     if (!resetTarget) return { ok: false, error: '해당 회원을 찾을 수 없어요.' };
     var tempPassword = String(payload.newPassword || '');
-    if (tempPassword.length < 4) {
-      return { ok: false, error: '임시 비밀번호는 4자 이상으로 입력해 주세요.' };
+    if (tempPassword.length < 8) {
+      return { ok: false, error: '임시 비밀번호는 8자 이상으로 입력해 주세요.' };
     }
     resetTarget.salt = makeSalt_();
     resetTarget.passwordHash = hashPassword_(resetTarget.salt, tempPassword);
@@ -591,6 +637,7 @@ function handleMemberAction_(payload) {
 
   if (payload.action === 'forgotPassword') {
     // 계정 존재 여부를 노출하지 않도록 응답은 항상 같다.
+    // 신청만으로 비밀번호는 바뀌지 않고, 인증번호를 입력해야 교체된다.
     var forgotId = cleanText_(payload.id, 20);
     var forgotEmail = String(payload.email || '').trim().toLowerCase();
     var forgotTarget = findMember_(members, forgotId);
@@ -599,18 +646,52 @@ function handleMemberAction_(payload) {
       var props = PropertiesService.getScriptProperties();
       var lastSent = Number(props.getProperty('RESET_MAIL_' + forgotId) || 0);
       if (Date.now() - lastSent >= 10 * 60 * 1000) {
-        var tempPw = Utilities.getUuid().replace(/-/g, '').slice(0, 10);
-        forgotTarget.salt = makeSalt_();
-        forgotTarget.passwordHash = hashPassword_(forgotTarget.salt, tempPw);
-        writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
-          return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
+        var code = String(Math.floor(100000 + Math.random() * 900000));
+        props.setProperty('RESET_CODE_' + forgotId, JSON.stringify({
+          hash: sha256Hex_(forgotId + ':' + code + ':' + boardSecret_()),
+          expires: Date.now() + 10 * 60 * 1000,
+          attempts: 0
         }));
         MailApp.sendEmail(forgotTarget.email,
-          '[경운초 교사 코딩 동아리] 임시 비밀번호 안내',
-          '임시 비밀번호: ' + tempPw + '\n로그인 후 내 정보 수정에서 비밀번호를 바꿔 주세요.');
+          '[경운초 교사 코딩 동아리] 비밀번호 인증번호 안내',
+          '인증번호: ' + code + '\n10분 안에 게시판 비밀번호 찾기 화면에 입력해 주세요.');
         props.setProperty('RESET_MAIL_' + forgotId, String(Date.now()));
       }
     }
+    return { ok: true };
+  }
+
+  if (payload.action === 'resetWithCode') {
+    var resetCodeId = cleanText_(payload.id, 20);
+    var codeInput = String(payload.code || '').trim();
+    var codeNewPassword = String(payload.newPassword || '');
+    if (codeNewPassword.length < 8) {
+      return { ok: false, error: '새 비밀번호는 8자 이상으로 입력해 주세요.' };
+    }
+    var codeTarget = findMember_(members, resetCodeId);
+    var codeProps = PropertiesService.getScriptProperties();
+    var saved = null;
+    try { saved = JSON.parse(codeProps.getProperty('RESET_CODE_' + resetCodeId) || 'null'); } catch (err) { saved = null; }
+    if (!codeTarget || codeTarget.role === 'pending' || !saved || saved.expires <= Date.now()) {
+      codeProps.deleteProperty('RESET_CODE_' + resetCodeId);
+      return { ok: false, error: '인증번호가 맞지 않거나 만료됐어요. 다시 신청해 주세요.' };
+    }
+    if (sha256Hex_(resetCodeId + ':' + codeInput + ':' + boardSecret_()) !== saved.hash) {
+      saved.attempts = Number(saved.attempts || 0) + 1;
+      if (saved.attempts >= 5) {
+        codeProps.deleteProperty('RESET_CODE_' + resetCodeId);
+      } else {
+        codeProps.setProperty('RESET_CODE_' + resetCodeId, JSON.stringify(saved));
+      }
+      return { ok: false, error: '인증번호가 맞지 않거나 만료됐어요. 다시 신청해 주세요.' };
+    }
+    codeProps.deleteProperty('RESET_CODE_' + resetCodeId);
+    codeTarget.salt = makeSalt_();
+    codeTarget.passwordHash = hashPassword_(codeTarget.salt, codeNewPassword);
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || '', m.email || ''];
+    }));
+    clearPasswordFailures_(resetCodeId);
     return { ok: true };
   }
 
@@ -619,7 +700,8 @@ function handleMemberAction_(payload) {
 
 // =========================================================================
 // 로그인 토큰: 가입/로그인 때 발급하고, 저장·전체 조회·댓글 요청에서 검증한다.
-// 토큰 = SHA-256(아이디 + ':' + 저장된 비밀번호해시 + ':' + 서버 비밀값)
+// 토큰 = 만료시각 + '.' + SHA-256(아이디 + ':' + 저장된 비밀번호해시 + ':' + 서버 비밀값 + ':' + 만료시각)
+// 발급 후 30일이 지나면 만료되어 다시 로그인해야 한다.
 // =========================================================================
 
 function boardSecret_() {
@@ -641,13 +723,14 @@ function sha256Hex_(text) {
   }).join('');
 }
 
-function memberToken_(member) {
-  return sha256Hex_(member.id + ':' + member.passwordHash + ':' + boardSecret_());
+function memberToken_(member, expiresAt) {
+  return expiresAt + '.' + sha256Hex_(
+    member.id + ':' + member.passwordHash + ':' + boardSecret_() + ':' + expiresAt);
 }
 
 function publicMemberWithToken_(member) {
   var pub = publicMember_(member);
-  pub.token = memberToken_(member);
+  pub.token = memberToken_(member, Date.now() + 30 * 24 * 60 * 60 * 1000);
   return pub;
 }
 
@@ -656,7 +739,12 @@ function verifyAuth_(auth) {
   if (!auth || !auth.id || !auth.token) return null;
   var member = findMember_(readMembers_(), cleanText_(auth.id, 20));
   if (!member || member.role === 'pending') return null;
-  return String(auth.token) === memberToken_(member) ? member : null;
+  var token = String(auth.token);
+  var sep = token.indexOf('.');
+  if (sep <= 0) return null; // 만료 시각 없는 구 토큰은 무효
+  var expiresAt = Number(token.slice(0, sep));
+  if (!expiresAt || expiresAt <= Date.now()) return null;
+  return token === memberToken_(member, expiresAt) ? member : null;
 }
 
 // =========================================================================
