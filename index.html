@@ -584,6 +584,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           spellcheck="false"
           data-1p-ignore
           data-lpignore="true"
+          readonly
           placeholder="제목, 카테고리, 태그, 공유한 선생님, 메모, URL로 검색..."
           class="w-full h-full pl-11 pr-10 py-3 bg-white border border-slate-200/90 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
         />
@@ -729,7 +730,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v29</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v30</span>
     </div>
   </footer>
 
@@ -2814,7 +2815,10 @@ function handleCommentAction_(payload) {
             const sentDeletedCategories = state.deletedCategories.slice();
             const bodyStr = JSON.stringify({
               auth: getAuth(),
-              items: state.items,
+              items: state.items.map(item => {
+                const subjects = itemSubjects(item);
+                return { ...item, subjects, subject: subjects[0] || '기타' };
+              }),
               categories: state.categories,
               deletedIds: sentDeletedIds,
               deletedCategories: sentDeletedCategories,
@@ -4216,22 +4220,31 @@ function handleCommentAction_(payload) {
         const searchInput = document.getElementById('search-input');
         const clearSearchBtn = document.getElementById('btn-clear-search');
         // 브라우저 자동완성이 로그인 아이디를 검색창에 채우는 경우 방지:
-        // 사용자가 직접 건드리기 전까지는 초기값을 비워 둔다.
+        // 처음에는 readonly라 자동완성이 채울 수 없고, 사용자가 클릭/포커스하면
+        // readonly를 풀면서 사용자 입력 전에 들어간 값은 비운다.
         let searchTouchedByUser = false;
-        ['keydown', 'pointerdown', 'paste'].forEach(evt =>
-          searchInput.addEventListener(evt, () => { searchTouchedByUser = true; })
-        );
-        const clearAutofilledSearch = () => {
-          if (searchTouchedByUser || !searchInput.value) return;
-          searchInput.value = '';
-          state.searchQuery = '';
-          clearSearchBtn.classList.add('hidden');
-          renderCards();
+        searchInput.value = '';
+        state.searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        const unlockSearchInput = () => {
+          if (!searchInput.readOnly) return;
+          searchInput.readOnly = false;
+          if (!searchTouchedByUser) {
+            searchInput.value = '';
+            state.searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+          }
         };
-        clearAutofilledSearch();
-        setTimeout(clearAutofilledSearch, 300);
-        setTimeout(clearAutofilledSearch, 1200);
+        searchInput.addEventListener('pointerdown', unlockSearchInput);
+        searchInput.addEventListener('focus', unlockSearchInput);
+        ['keydown', 'paste'].forEach(evt =>
+          searchInput.addEventListener(evt, () => {
+            unlockSearchInput();
+            searchTouchedByUser = true;
+          })
+        );
         searchInput.addEventListener('input', () => {
+          searchTouchedByUser = true;
           state.searchQuery = searchInput.value;
           clearSearchBtn.classList.toggle('hidden', !searchInput.value);
           clearTimeout(searchDebounceTimer);
