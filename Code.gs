@@ -229,7 +229,8 @@ function parseType_(value) {
 
 function parseForumKind_(value) {
   var kind = String(value || '').trim();
-  return (kind === '후기' || kind === '토론') ? kind : '질문';
+  if (kind === '토론') return '자유게시판';
+  return (kind === '후기' || kind === '팁공유' || kind === '자유게시판') ? kind : '질문';
 }
 
 function parseViews_(value) {

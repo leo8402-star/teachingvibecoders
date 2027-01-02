@@ -409,7 +409,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     body{background-color:#ffffff!important;color:#111111}
     #board-list-anchor button{white-space:nowrap}
     #board-list-anchor div.inline-flex{flex-wrap:wrap}
-    header{border-top:4px solid #103E3A;border-bottom:3px double #111111!important;background:#ffffff!important;backdrop-filter:none}
+    header{border-top:4px solid #103E3A;border-bottom:2px dashed #2A7A70!important;background:#ffffff!important;backdrop-filter:none}
     header h1{font-size:24px;letter-spacing:-.02em}
     header button,header label,main button{border-radius:2px!important;box-shadow:none!important}
     header>div,main,footer>div{max-width:1120px}
@@ -479,7 +479,8 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     .forum-kind{display:inline-block;font-size:12.5px;font-weight:800;letter-spacing:.06em;padding:2px 9px;border-radius:99px!important}
     .forum-kind.q{color:#0a5f52;background:#e7f3f0}
     .forum-kind.r{color:#b7791f;background:#faf1de}
-    .forum-kind.d{color:#6d5ba8;background:#efecf7}
+    .forum-kind.t{color:#1d6fb8;background:#e8f1fa}
+    .forum-kind.f{color:#6d5ba8;background:#efecf7}
     .forum-body{padding:20px 0 4px;font-size:16.5px;line-height:1.75;color:#222222;white-space:pre-line;word-break:keep-all}
     .forum-comments{border-top:1px solid #111111;margin-top:22px;padding-top:16px}
     .forum-comments h3{margin:0 0 4px;font-size:16px;font-weight:800;color:#111111}
@@ -502,7 +503,8 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     .forum-kind-chip{padding:7px 16px;border:1px solid #dddddd;border-radius:99px!important;font-size:14px;font-weight:700;color:#6f6f6a;background:#ffffff}
     .forum-kind-chip.on.q{background:#e7f3f0;border-color:#2A7A70;color:#0a5f52}
     .forum-kind-chip.on.r{background:#faf1de;border-color:#b7791f;color:#b7791f}
-    .forum-kind-chip.on.d{background:#efecf7;border-color:#6d5ba8;color:#6d5ba8}
+    .forum-kind-chip.on.t{background:#e8f1fa;border-color:#1d6fb8;color:#1d6fb8}
+    .forum-kind-chip.on.f{background:#efecf7;border-color:#6d5ba8;color:#6d5ba8}
     @media (max-width:900px){
       .toc-layout{grid-template-columns:1fr;gap:26px}
       .toc-feature{position:static}
@@ -865,7 +867,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v36</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v37</span>
     </div>
   </footer>
 
@@ -1827,7 +1829,8 @@ function parseType_(value) {
 
 function parseForumKind_(value) {
   var kind = String(value || '').trim();
-  return (kind === '후기' || kind === '토론') ? kind : '질문';
+  if (kind === '토론') return '자유게시판';
+  return (kind === '후기' || kind === '팁공유' || kind === '자유게시판') ? kind : '질문';
 }
 
 function parseViews_(value) {
@@ -2811,9 +2814,11 @@ function handleCommentAction_(payload) {
         const validSubjects = rawSubjects.filter(name => state.categories.some(c => c.name === name));
         const subjects = validSubjects.length > 0 ? validSubjects : ['기타'];
         const type = String(raw?.type || '').trim() === '포럼' ? '포럼' : '자료';
+        const rawForumKind = String(raw?.forumKind || '').trim() === '토론'
+          ? '자유게시판' : String(raw?.forumKind || '').trim();
         const forumKind = type === '포럼'
-          ? (['질문', '후기', '토론'].includes(String(raw?.forumKind || '').trim())
-            ? String(raw.forumKind).trim() : '질문')
+          ? (['질문', '후기', '팁공유', '자유게시판'].includes(rawForumKind)
+            ? rawForumKind : '질문')
           : '';
 
         return {
@@ -3553,10 +3558,11 @@ function handleCommentAction_(payload) {
 
       function isForumItem(item) { return item && item.type === '포럼'; }
       function forumKindClass(kind) {
-        return kind === '후기' ? 'r' : (kind === '토론' ? 'd' : 'q');
+        return kind === '후기' ? 'r' : (kind === '팁공유' ? 't' : (kind === '자유게시판' ? 'f' : 'q'));
       }
       function forumKindLabel(item) {
-        return ['질문', '후기', '토론'].includes(item?.forumKind) ? item.forumKind : '질문';
+        const kind = item?.forumKind === '토론' ? '자유게시판' : item?.forumKind;
+        return ['질문', '후기', '팁공유', '자유게시판'].includes(kind) ? kind : '질문';
       }
 
       // 자료 공유 | 포럼 탭 상태와 탭별 화면 요소
@@ -3579,7 +3585,7 @@ function handleCommentAction_(payload) {
         if (shareCountEl) shareCountEl.textContent = String(shareCount);
         if (forumCountEl) forumCountEl.textContent = String(forumCount);
         const hint = document.getElementById('board-tab-hint');
-        if (hint) hint.textContent = forum ? '질문 · 후기 · 토론' : '앱 링크를 나누는 곳';
+        if (hint) hint.textContent = forum ? '질문 · 후기 · 팁공유 · 자유게시판' : '앱 링크를 나누는 곳';
         // 카테고리·태그·통계·일괄 등록은 자료 탭에서만
         const filterPanel = document.getElementById('filter-panel');
         if (filterPanel) filterPanel.classList.toggle('hidden', forum);
@@ -3603,7 +3609,7 @@ function handleCommentAction_(payload) {
         if (emptyTitle) emptyTitle.textContent = forum ? '아직 포럼 글이 없습니다' : '표시할 글이 없습니다';
         if (emptyDesc) {
           emptyDesc.textContent = forum
-            ? '궁금한 것, 써본 후기, 같이 얘기하고 싶은 것을 첫 글로 올려 보세요.'
+            ? '궁금한 것, 써본 후기, 나누고 싶은 팁을 첫 글로 올려 보세요.'
             : '검색어나 필터 조건을 바꾸거나, 만든 수업 도구와 노하우를 첫 글로 공유해 보세요.';
         }
         if (emptyAdd) emptyAdd.textContent = forum ? '새 글 쓰기' : '새 글 공유';
@@ -4288,7 +4294,7 @@ function handleCommentAction_(payload) {
       function renderForumKindChips() {
         const container = document.getElementById('forum-kind-chips');
         if (!container) return;
-        container.innerHTML = ['질문', '후기', '토론'].map(kind => `
+        container.innerHTML = ['질문', '후기', '팁공유', '자유게시판'].map(kind => `
           <button type="button" data-action="select-forum-kind" data-kind="${kind}"
             aria-pressed="${state.formForumKind === kind}"
             class="forum-kind-chip ${forumKindClass(kind)} ${state.formForumKind === kind ? 'on' : ''}">${kind}</button>
@@ -4348,7 +4354,7 @@ function handleCommentAction_(payload) {
         const noteEl = document.getElementById('item-note');
         noteEl.rows = forum ? 8 : 3;
         noteEl.placeholder = forum
-          ? '궁금한 것, 써본 후기, 같이 얘기하고 싶은 것을 적어 주세요.'
+          ? '궁금한 것, 써본 후기, 나누고 싶은 팁을 적어 주세요.'
           : '어떤 수업·업무에 쓰면 좋은지, 어떻게 만들었는지 간단히 적어주세요.';
         document.getElementById('item-title').placeholder = forum
           ? '예: 웹보드 수업에서 써보신 분?'
