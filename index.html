@@ -405,20 +405,59 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
-  <!-- 비밀번호 잠금 화면 -->
-  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color:#faf8f4">
-    <div class="w-full bg-white rounded-2xl border border-slate-200 text-center" style="max-width:300px;padding:28px 24px;box-shadow:0 10px 30px rgba(60,50,35,.08)">
-      <div class="w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-white" style="background-color:#14665c">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  <!-- 진입 화면: 로그인 / 회원가입 / guest 구경 -->
+  <div id="entry-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" style="background-color:#faf8f4">
+    <div class="w-full bg-white rounded-2xl border border-slate-200 my-auto" style="max-width:360px;padding:28px 24px;box-shadow:0 10px 30px rgba(60,50,35,.08)">
+      <div class="text-center">
+        <div class="w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-white" style="background-color:#14665c">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        </div>
+        <h1 class="mt-4 text-xl font-extrabold text-slate-900">경운초 교사 코딩 동아리</h1>
+        <p class="mt-1 text-xs text-slate-500">선생님들이 만든 수업 도구·업무 자동화·노하우를<br>함께 나누는 공간이에요.</p>
       </div>
-      <h1 class="mt-4 text-xl font-extrabold text-slate-900">경운초 교사 코딩 동아리</h1>
-      <p class="mt-1 text-xs text-slate-500">동아리 선생님들만 사용하는 공유 게시판이에요.<br>비밀번호를 입력해 주세요.</p>
-      <form id="lock-form" class="mt-5 space-y-2.5">
-        <input type="password" id="lock-password" autocomplete="current-password" placeholder="비밀번호"
-          class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-center focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" style="width:200px;max-width:100%" />
-        <p id="lock-error" class="hidden text-xs font-semibold text-rose-600">비밀번호가 맞지 않아요. 다시 확인해 주세요.</p>
-        <button type="submit" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">입장하기</button>
+      <div class="grid grid-cols-2 gap-2 mt-5">
+        <button type="button" id="entry-tab-login" class="px-3 py-2 rounded-xl text-sm font-bold border transition-colors">로그인</button>
+        <button type="button" id="entry-tab-signup" class="px-3 py-2 rounded-xl text-sm font-bold border transition-colors">회원가입</button>
+      </div>
+      <p id="entry-error" class="hidden mt-3 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"></p>
+
+      <form id="entry-login-form" class="mt-4 space-y-4">
+        <div>
+          <label for="entry-login-id" class="block text-xs font-bold text-slate-700 mb-1.5">아이디</label>
+          <input type="text" id="entry-login-id" maxlength="20" autocomplete="username" placeholder="아이디" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="entry-login-password" class="block text-xs font-bold text-slate-700 mb-1.5">비밀번호</label>
+          <input type="password" id="entry-login-password" autocomplete="current-password" placeholder="비밀번호" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <button type="submit" id="btn-entry-login-submit" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">로그인</button>
       </form>
+
+      <form id="entry-signup-form" class="hidden mt-4 space-y-4">
+        <div>
+          <label for="entry-signup-id" class="block text-xs font-bold text-slate-700 mb-1.5">아이디 <span class="text-rose-500">*</span></label>
+          <input type="text" id="entry-signup-id" maxlength="20" autocomplete="username" placeholder="영문/숫자/_ 3~20자" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="entry-signup-nickname" class="block text-xs font-bold text-slate-700 mb-1.5">이름 (닉네임) <span class="text-rose-500">*</span></label>
+          <input type="text" id="entry-signup-nickname" maxlength="30" placeholder="예: 김OO 선생님" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="entry-signup-password" class="block text-xs font-bold text-slate-700 mb-1.5">비밀번호 <span class="text-rose-500">*</span></label>
+          <input type="password" id="entry-signup-password" autocomplete="new-password" placeholder="4자 이상" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="entry-signup-school" class="block text-xs font-bold text-slate-700 mb-1.5">소속학교</label>
+          <input type="text" id="entry-signup-school" maxlength="50" placeholder="예: 경운초등학교" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="entry-signup-interest" class="block text-xs font-bold text-slate-700 mb-1.5">관심분야</label>
+          <input type="text" id="entry-signup-interest" maxlength="100" placeholder="예: 수업 도구, 업무 자동화" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <button type="submit" id="btn-entry-signup-submit" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">회원가입</button>
+      </form>
+
+      <button type="button" id="btn-entry-guest" class="w-full mt-3 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition-colors">guest로 구경하기</button>
     </div>
   </div>
 
@@ -668,7 +707,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v21</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v22</span>
     </div>
   </footer>
 
@@ -1205,11 +1244,12 @@ https://example.com/notice-maker
       function expireSession(showMessage = true) {
         if (!getCurrentMember()) return;
         saveCurrentMember(null);
+        clearGuestSession();
         state.comments = [];
         renderAuthArea();
         renderAll();
+        showEntryScreen('login');
         if (showMessage) showToast('다시 로그인해 주세요.', 'warning');
-        pullFromGoogleSheets(false);
       }
       function requireLogin() {
         if (!isGuest()) return true;
@@ -4169,40 +4209,67 @@ function handleCommentAction_(payload) {
       // 12. 초기화 실행
       // =========================================================================
 
-      // 비밀번호 잠금 (동아리 내부용 간단한 문지기)
-      const LOCK_HASH = '6f1d717e';
-      const LOCK_STORAGE_KEY = 'kw_coding_club_unlocked_v2';
-      function lockHashOf(value) {
-        let h = 5381;
-        for (let i = 0; i < value.length; i++) {
-          h = (((h * 33) ^ value.charCodeAt(i)) >>> 0);
-        }
-        return h.toString(16).padStart(8, '0');
+      // 진입 화면: 로그인하거나 guest로 구경해야 게시판에 들어간다.
+      // 로그인 회원은 토큰이 저장돼 있어 재방문 시 바로 게시판으로,
+      // guest는 이 탭 세션 동안만 게시판에 머문다.
+      const GUEST_SESSION_KEY = 'teacher_coding_club_guest_v1';
+      function isGuestSession() {
+        try { return sessionStorage.getItem(GUEST_SESSION_KEY) === '1'; } catch (err) { return false; }
       }
-      function isUnlocked() {
-        try { localStorage.removeItem('kw_coding_club_unlocked_v1'); return sessionStorage.getItem(LOCK_STORAGE_KEY) === LOCK_HASH; } catch (err) { return false; }
+      function clearGuestSession() {
+        try { sessionStorage.removeItem(GUEST_SESSION_KEY); } catch (err) {}
       }
-      function setupLock(onUnlock) {
-        const screen = document.getElementById('lock-screen');
-        if (isUnlocked()) {
-          screen.classList.add('hidden');
-          onUnlock();
-          return;
+      function hasEnteredBoard() {
+        return Boolean(getAuth()) || isGuestSession();
+      }
+      function setEntryTab(tab) {
+        const isLogin = tab !== 'signup';
+        document.getElementById('entry-login-form').classList.toggle('hidden', !isLogin);
+        document.getElementById('entry-signup-form').classList.toggle('hidden', isLogin);
+        const activeCls = 'px-3 py-2 rounded-xl text-sm font-bold border transition-colors text-white bg-indigo-600 border-indigo-600';
+        const idleCls = 'px-3 py-2 rounded-xl text-sm font-bold border transition-colors text-slate-600 bg-white border-slate-200 hover:bg-slate-100';
+        document.getElementById('entry-tab-login').className = isLogin ? activeCls : idleCls;
+        document.getElementById('entry-tab-signup').className = isLogin ? idleCls : activeCls;
+        document.getElementById('entry-error').classList.add('hidden');
+      }
+      function showEntryScreen(tab) {
+        setEntryTab(tab || 'login');
+        document.getElementById('entry-screen').classList.remove('hidden');
+        setTimeout(() => {
+          const first = document.getElementById(tab === 'signup' ? 'entry-signup-id' : 'entry-login-id');
+          if (first) first.focus();
+        }, 60);
+      }
+      function hideEntryScreen() {
+        document.getElementById('entry-screen').classList.add('hidden');
+      }
+      function showEntryError(message) {
+        const el = document.getElementById('entry-error');
+        el.textContent = message;
+        el.classList.remove('hidden');
+      }
+      function enterBoardAsGuest() {
+        try { sessionStorage.setItem(GUEST_SESSION_KEY, '1'); } catch (err) {}
+        hideEntryScreen();
+        renderAuthArea();
+        renderAll();
+        pullFromGoogleSheets(false);
+      }
+      function setupEntryScreen() {
+        // 옛 잠금 화면 흔적 정리
+        try {
+          localStorage.removeItem('kw_coding_club_unlocked_v1');
+          sessionStorage.removeItem('kw_coding_club_unlocked_v2');
+        } catch (err) {}
+        document.getElementById('entry-tab-login').addEventListener('click', () => setEntryTab('login'));
+        document.getElementById('entry-tab-signup').addEventListener('click', () => setEntryTab('signup'));
+        document.getElementById('btn-entry-guest').addEventListener('click', enterBoardAsGuest);
+        if (hasEnteredBoard()) {
+          hideEntryScreen();
+          pullFromGoogleSheets(false);
+        } else {
+          showEntryScreen('login');
         }
-        const input = document.getElementById('lock-password');
-        setTimeout(() => input.focus(), 60);
-        document.getElementById('lock-form').addEventListener('submit', e => {
-          e.preventDefault();
-          if (lockHashOf(input.value.trim()) === LOCK_HASH) {
-            try { sessionStorage.setItem(LOCK_STORAGE_KEY, LOCK_HASH); } catch (err) {}
-            screen.classList.add('hidden');
-            onUnlock();
-          } else {
-            document.getElementById('lock-error').classList.remove('hidden');
-            input.value = '';
-            input.focus();
-          }
-        });
       }
 
 
@@ -4260,11 +4327,12 @@ function handleCommentAction_(payload) {
         const logoutBtn = document.getElementById('btn-logout');
         if (logoutBtn) logoutBtn.addEventListener('click', () => {
           saveCurrentMember(null);
+          clearGuestSession();
           state.comments = [];
           renderAuthArea();
           renderAll();
+          showEntryScreen('login');
           showToast('로그아웃했어요.', 'info');
-          pullFromGoogleSheets(false);
         });
       }
 
@@ -4296,10 +4364,12 @@ function handleCommentAction_(payload) {
 
       function onAuthSuccess(member, message) {
         saveCurrentMember(member);
+        clearGuestSession();
         if (member.nickname) saveAuthor(member.nickname);
         renderAuthArea();
         renderAll();
         closeModal('auth-modal');
+        hideEntryScreen();
         showToast(message, 'success');
         pullFromGoogleSheets(false);
       }
@@ -4474,53 +4544,61 @@ function handleCommentAction_(payload) {
           }
         });
 
-        document.getElementById('login-form').addEventListener('submit', async e => {
+        const handleLoginSubmit = (idInputId, passwordInputId, btnId, showError) => async e => {
           e.preventDefault();
-          const btn = document.getElementById('btn-login-submit');
+          const btn = document.getElementById(btnId);
           btn.disabled = true;
           try {
             const data = await callMemberApi({
               action: 'login',
-              id: document.getElementById('login-id').value.trim(),
-              password: document.getElementById('login-password').value
+              id: document.getElementById(idInputId).value.trim(),
+              password: document.getElementById(passwordInputId).value
             });
-            if (!data.ok) { showAuthError(data.error || '로그인하지 못했어요.'); return; }
-            document.getElementById('login-password').value = '';
+            if (!data.ok) { showError(data.error || '로그인하지 못했어요.'); return; }
+            document.getElementById(passwordInputId).value = '';
             onAuthSuccess(data.member, `${data.member.nickname || data.member.id}님, 로그인했어요.`);
           } catch (err) {
-            showAuthError(err.message);
+            showError(err.message);
           } finally {
             btn.disabled = false;
           }
-        });
+        };
+        document.getElementById('login-form').addEventListener('submit',
+          handleLoginSubmit('login-id', 'login-password', 'btn-login-submit', showAuthError));
+        document.getElementById('entry-login-form').addEventListener('submit',
+          handleLoginSubmit('entry-login-id', 'entry-login-password', 'btn-entry-login-submit', showEntryError));
 
-        document.getElementById('signup-form').addEventListener('submit', async e => {
+        const handleSignupSubmit = (prefix, btnId, showError, onPending) => async e => {
           e.preventDefault();
-          const btn = document.getElementById('btn-signup-submit');
+          const btn = document.getElementById(btnId);
           btn.disabled = true;
           try {
             const data = await callMemberApi({
               action: 'signup',
-              id: document.getElementById('signup-id').value.trim(),
-              nickname: document.getElementById('signup-nickname').value.trim(),
-              password: document.getElementById('signup-password').value,
-              school: document.getElementById('signup-school').value.trim(),
-              interest: document.getElementById('signup-interest').value.trim()
+              id: document.getElementById(prefix + 'signup-id').value.trim(),
+              nickname: document.getElementById(prefix + 'signup-nickname').value.trim(),
+              password: document.getElementById(prefix + 'signup-password').value,
+              school: document.getElementById(prefix + 'signup-school').value.trim(),
+              interest: document.getElementById(prefix + 'signup-interest').value.trim()
             });
-            if (!data.ok) { showAuthError(data.error || '회원가입하지 못했어요.'); return; }
-            document.getElementById('signup-password').value = '';
+            if (!data.ok) { showError(data.error || '회원가입하지 못했어요.'); return; }
+            document.getElementById(prefix + 'signup-password').value = '';
             if (data.pending) {
-              closeModal('auth-modal');
+              onPending();
               showToast('가입 신청이 완료됐어요. 관리자 승인 후 로그인할 수 있어요.', 'success');
               return;
             }
             onAuthSuccess(data.member, '회원가입이 완료됐어요. 환영합니다!');
           } catch (err) {
-            showAuthError(err.message);
+            showError(err.message);
           } finally {
             btn.disabled = false;
           }
-        });
+        };
+        document.getElementById('signup-form').addEventListener('submit',
+          handleSignupSubmit('', 'btn-signup-submit', showAuthError, () => closeModal('auth-modal')));
+        document.getElementById('entry-signup-form').addEventListener('submit',
+          handleSignupSubmit('entry-', 'btn-entry-signup-submit', showEntryError, () => setEntryTab('login')));
 
         document.getElementById('btn-members-load').addEventListener('click', async () => {
           const btn = document.getElementById('btn-members-load');
@@ -4555,14 +4633,12 @@ function handleCommentAction_(payload) {
         updateSyncUI();
         refreshIcons();
 
-        // 비밀번호를 통과한 뒤에만 저장소 동기화 시작
-        setupLock(() => {
-          pullFromGoogleSheets(false);
-        });
+        // 진입 화면에서 로그인하거나 guest로 들어간 뒤에만 저장소 동기화 시작
+        setupEntryScreen();
 
         // 다른 선생님이 올린 글을 30초마다 자동 반영 (편집 중/모달 열림/미저장 시에는 건너뜀)
         setInterval(() => {
-          if (!isUnlocked()) return;
+          if (!hasEnteredBoard()) return;
           if (!getApiUrl() || state.hasUnsyncedChanges || document.visibilityState !== 'visible') return;
           const anyModalOpen = modalCloseOrder.some(id => {
             const el = document.getElementById(id);
