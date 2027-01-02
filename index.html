@@ -711,7 +711,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v23</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v24</span>
     </div>
   </footer>
 
@@ -1179,8 +1179,29 @@ https://example.com/notice-maker
           <button type="button" id="btn-members-load" class="shrink-0 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">조회</button>
         </div>
         <p id="members-error" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"></p>
+        <input type="text" id="members-search" placeholder="이름, 닉네임, 아이디로 검색" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
         <div id="members-list" class="overflow-y-auto" style="max-height:50vh"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- 모달 8: 닉네임 수정 -->
+  <div id="nickname-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden animate-modal my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h2 class="text-base font-extrabold text-slate-800">닉네임 수정</h2>
+        <button type="button" data-close-modal="nickname-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="nickname-form" class="p-6 space-y-4">
+        <div>
+          <label for="nickname-input" class="block text-xs font-bold text-slate-700 mb-1.5">닉네임</label>
+          <input type="text" id="nickname-input" maxlength="20" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+        <p id="nickname-error" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"></p>
+        <button type="submit" id="btn-nickname-save" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">저장</button>
+      </form>
     </div>
   </div>
 
@@ -1401,7 +1422,7 @@ function doPost(e) {
     }
     if (payload.action === 'signup' || payload.action === 'login' ||
         payload.action === 'members' || payload.action === 'deleteMember' ||
-        payload.action === 'approveMember') {
+        payload.action === 'approveMember' || payload.action === 'updateNickname') {
       return jsonOutput_(handleMemberAction_(payload));
     }
     if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
@@ -1856,6 +1877,24 @@ function handleMemberAction_(payload) {
     return { ok: true, members: remaining.map(publicMember_) };
   }
 
+  if (payload.action === 'updateNickname') {
+    var me = verifyAuth_(payload.auth);
+    if (!me) return { ok: false, error: '로그인이 필요해요.' };
+    var newNickname = String(payload.nickname || '').trim();
+    if (!newNickname) return { ok: false, error: '닉네임을 입력해 주세요.' };
+    if (newNickname.length > 20) return { ok: false, error: '닉네임은 20자 이내로 입력해 주세요.' };
+    var duplicated = members.some(function (m) {
+      return m.id !== me.id && m.nickname === newNickname;
+    });
+    if (duplicated) return { ok: false, error: '이미 사용 중인 닉네임이에요.' };
+    var meRow = findMember_(members, me.id);
+    meRow.nickname = newNickname;
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
+    }));
+    return { ok: true, member: publicMemberWithToken_(meRow) };
+  }
+
   return { ok: false, error: '알 수 없는 요청이에요.' };
 }
 
@@ -1997,7 +2036,7 @@ function handleCommentAction_(payload) {
         '자료 공유': ['학습지', '자료', '활동지', '평가', 'ppt']
       };
 
-      const modalCloseOrder = ['confirm-modal', 'members-modal', 'comments-modal', 'auth-modal', 'sync-modal', 'category-modal', 'bulk-modal', 'item-modal'];
+      const modalCloseOrder = ['confirm-modal', 'nickname-modal', 'members-modal', 'comments-modal', 'auth-modal', 'sync-modal', 'category-modal', 'bulk-modal', 'item-modal'];
 
       // =========================================================================
       // 2. 앱 상태 & 동기화 직렬화 큐
@@ -4329,7 +4368,7 @@ function handleCommentAction_(payload) {
             ? `<button type="button" id="btn-open-members" class="${btnCls}"><i data-lucide="users" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">회원 목록</span></button>`
             : '';
           area.innerHTML =
-            `<span class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/70"><i data-lucide="user-round" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">${escapeHtml(member.nickname || member.id)}</span>${adminBadge}</span>` +
+            `<button type="button" id="btn-edit-nickname" title="닉네임 수정" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 transition-colors"><i data-lucide="user-round" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">${escapeHtml(member.nickname || member.id)}</span>${adminBadge}</button>` +
             membersBtn +
             `<button type="button" id="btn-logout" class="${btnCls}"><i data-lucide="log-out" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">로그아웃</span></button>`;
         }
@@ -4339,6 +4378,8 @@ function handleCommentAction_(payload) {
         if (openAuthBtn) openAuthBtn.addEventListener('click', () => openAuthModal('login'));
         const openMembersBtn = document.getElementById('btn-open-members');
         if (openMembersBtn) openMembersBtn.addEventListener('click', openMembersModal);
+        const editNicknameBtn = document.getElementById('btn-edit-nickname');
+        if (editNicknameBtn) editNicknameBtn.addEventListener('click', openNicknameModal);
         const logoutBtn = document.getElementById('btn-logout');
         if (logoutBtn) logoutBtn.addEventListener('click', () => {
           saveCurrentMember(null);
@@ -4455,7 +4496,20 @@ function handleCommentAction_(payload) {
         }
       }
 
+      function openNicknameModal() {
+        const member = getCurrentMember();
+        if (!member) return;
+        document.getElementById('nickname-input').value = member.nickname || '';
+        document.getElementById('nickname-error').classList.add('hidden');
+        openModal('nickname-modal');
+        setTimeout(() => document.getElementById('nickname-input').focus(), 40);
+      }
+
+      let membersCache = [];
+
       function openMembersModal() {
+        document.getElementById('members-search').value = '';
+        membersCache = [];
         document.getElementById('members-error').classList.add('hidden');
         document.getElementById('members-list').innerHTML =
           '<p class="text-xs text-slate-500 py-2.5">관리자 비밀번호를 입력하고 조회해 주세요.</p>';
@@ -4470,12 +4524,21 @@ function handleCommentAction_(payload) {
       }
 
       function renderMembersList(members) {
+        membersCache = members;
         const list = document.getElementById('members-list');
         if (!members.length) {
           list.innerHTML = '<p class="text-xs text-slate-500 py-2.5">아직 가입한 회원이 없어요.</p>';
           return;
         }
-        list.innerHTML = members.map(member => {
+        const q = document.getElementById('members-search').value.trim().toLowerCase();
+        const filtered = q
+          ? members.filter(m => [m.name || '', m.nickname || '', m.id || ''].join(' ').toLowerCase().includes(q))
+          : members;
+        if (!filtered.length) {
+          list.innerHTML = '<p class="text-xs text-slate-500 py-2.5">검색 결과가 없어요.</p>';
+          return;
+        }
+        list.innerHTML = filtered.map(member => {
           const meta = [member.school, member.interest].filter(Boolean).map(escapeHtml).join(' · ');
           const roleBadge = member.role === 'admin'
             ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white shrink-0">관리자</span>'
@@ -4542,6 +4605,35 @@ function handleCommentAction_(payload) {
       }
 
       function bindAuthEvents() {
+        document.getElementById('members-search').addEventListener('input', () => renderMembersList(membersCache));
+
+        document.getElementById('nickname-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const btn = document.getElementById('btn-nickname-save');
+          const errorEl = document.getElementById('nickname-error');
+          const nickname = document.getElementById('nickname-input').value.trim();
+          errorEl.classList.add('hidden');
+          btn.disabled = true;
+          try {
+            const data = await callMemberApi({ action: 'updateNickname', auth: getAuth(), nickname });
+            if (!data.ok) {
+              errorEl.textContent = data.error || '닉네임을 바꾸지 못했어요.';
+              errorEl.classList.remove('hidden');
+              return;
+            }
+            saveCurrentMember(data.member);
+            if (data.member.nickname) saveAuthor(data.member.nickname);
+            renderAuthArea();
+            closeModal('nickname-modal');
+            showToast('닉네임을 바꿨어요.', 'success');
+          } catch (err) {
+            errorEl.textContent = err.message;
+            errorEl.classList.remove('hidden');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
         document.getElementById('auth-tab-login').addEventListener('click', () => setAuthTab('login'));
         document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthTab('signup'));
 

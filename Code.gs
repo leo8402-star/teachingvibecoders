@@ -67,7 +67,7 @@ function doPost(e) {
     }
     if (payload.action === 'signup' || payload.action === 'login' ||
         payload.action === 'members' || payload.action === 'deleteMember' ||
-        payload.action === 'approveMember') {
+        payload.action === 'approveMember' || payload.action === 'updateNickname') {
       return jsonOutput_(handleMemberAction_(payload));
     }
     if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
@@ -520,6 +520,24 @@ function handleMemberAction_(payload) {
       return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
     }));
     return { ok: true, members: remaining.map(publicMember_) };
+  }
+
+  if (payload.action === 'updateNickname') {
+    var me = verifyAuth_(payload.auth);
+    if (!me) return { ok: false, error: '로그인이 필요해요.' };
+    var newNickname = String(payload.nickname || '').trim();
+    if (!newNickname) return { ok: false, error: '닉네임을 입력해 주세요.' };
+    if (newNickname.length > 20) return { ok: false, error: '닉네임은 20자 이내로 입력해 주세요.' };
+    var duplicated = members.some(function (m) {
+      return m.id !== me.id && m.nickname === newNickname;
+    });
+    if (duplicated) return { ok: false, error: '이미 사용 중인 닉네임이에요.' };
+    var meRow = findMember_(members, me.id);
+    meRow.nickname = newNickname;
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt, m.name || ''];
+    }));
+    return { ok: true, member: publicMemberWithToken_(meRow) };
   }
 
   return { ok: false, error: '알 수 없는 요청이에요.' };
