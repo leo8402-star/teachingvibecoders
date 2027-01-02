@@ -1070,7 +1070,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v47</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v48</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -1729,7 +1729,10 @@ https://example.com/notice-maker
         renderAuthArea();
         renderAll();
         showEntryScreen('login');
-        if (showMessage) showToast('다시 로그인해 주세요.', 'warning');
+        if (showMessage) {
+          showEntryError('로그인이 만료됐어요. 다시 로그인해 주세요.');
+          showToast('다시 로그인해 주세요.', 'warning');
+        }
       }
       function requireLogin() {
         if (!isGuest()) return true;
@@ -3479,6 +3482,10 @@ function handleCommentAction_(payload) {
           updateSyncUI();
           if (showFeedback) {
             showToast('저장소에서 데이터를 불러오지 못했습니다.', 'error');
+          } else if (!state.pullRetried) {
+            // 일시적인 연결 실패면 잠시 뒤 한 번만 다시 불러온다.
+            state.pullRetried = true;
+            setTimeout(() => { state.pullRetried = false; pullFromGoogleSheets(false); }, 4000);
           }
         }
       }
@@ -6079,22 +6086,40 @@ function handleCommentAction_(payload) {
       async function callMemberApi(payload) {
         const apiUrl = getApiUrl();
         if (!apiUrl) throw new Error('저장소가 아직 연결되지 않았어요.');
-        let response;
-        try {
-          response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          });
-        } catch (err) {
-          throw new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+        // 서버 응답이 늦거나 일시적으로 실패하면 한 번만 다시 시도한다.
+        // (응답이 영영 오지 않아 로그인 버튼이 멈춘 것처럼 보이는 경우 방지)
+        let lastError = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), 25000) : null;
+            let response;
+            try {
+              response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload),
+                signal: controller ? controller.signal : undefined
+              });
+            } finally {
+              if (timer) clearTimeout(timer);
+            }
+            let data = null;
+            try { data = await response.json(); } catch (err) {}
+            if (!data || typeof data.ok !== 'boolean') {
+              throw new Error('서버 응답을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+            }
+            return data;
+          } catch (err) {
+            lastError = err && err.name === 'AbortError'
+              ? new Error('서버 응답이 늦어요. 잠시 뒤 다시 시도해 주세요.')
+              : (err instanceof TypeError
+                ? new Error('서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.')
+                : err);
+            if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1200));
+          }
         }
-        let data = null;
-        try { data = await response.json(); } catch (err) {}
-        if (!data || typeof data.ok !== 'boolean') {
-          throw new Error('서버 응답을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-        }
-        return data;
+        throw lastError;
       }
 
       function renderAuthArea() {
