@@ -876,7 +876,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <!-- 검색 및 통계 요약 바 -->
     <section class="search-stats-row">
       <button type="button" id="inspire-fold-toggle" class="inspire-fold-btn" aria-expanded="true" aria-controls="inspire-finder">
-        <span class="search-field-dot search-field-dot-mint" aria-hidden="true"></span>수업·업무로 앱 찾기<span class="inspire-fold-small">모아보기</span><span class="inspire-fold-chev" aria-hidden="true">▾</span>
+        <span class="search-field-dot search-field-dot-mint" aria-hidden="true"></span>수업·업무에 맞는 앱 추천받기<span class="inspire-fold-chev" aria-hidden="true">▾</span>
       </button>
       <div id="search-box-wrap" class="relative search-field search-field-gray">
         <i data-lucide="search" class="search-field-icon"></i>
@@ -891,8 +891,8 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           data-1p-ignore
           data-lpignore="true"
           readonly
-          placeholder="제목, 카테고리, 태그, 공유한 선생님, 메모, URL로 검색..."
-          aria-label="글 검색"
+          placeholder="글 제목으로 찾기"
+          aria-label="글 제목으로 찾기"
           class="w-full h-full pl-11 pr-10 py-3 bg-white border border-slate-200/90 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
         />
         <button
@@ -922,7 +922,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     </section>
 
     <!-- 인스파이어 찾기: 수업·업무로 앱 모아보기 (자료 탭에서만) -->
-    <section id="inspire-finder" class="inspire-finder open" aria-label="수업·업무로 앱 찾기" aria-hidden="false">
+    <section id="inspire-finder" class="inspire-finder open" aria-label="수업·업무에 맞는 앱 추천받기" aria-hidden="false">
       <div class="inspire-oneline">
         <div class="inspire-toggle" role="tablist" aria-label="찾기 방식">
           <button type="button" id="inspire-mode-subject" class="on" aria-selected="true">과목 · 단원</button>
@@ -930,7 +930,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
         </div>
         <div class="inspire-chips" id="inspire-chips" aria-label="빠른 선택"></div>
         <form class="inspire-searchrow search-field search-field-mint" id="inspire-form">
-            <input id="inspire-input" type="text" autocomplete="off" placeholder="어떤 수업에 쓸 앱을 찾으세요? 예) 4학년 과학 물의 상태 변화" aria-label="찾을 수업 또는 업무">
+            <input id="inspire-input" type="text" autocomplete="off" placeholder="예) 4학년 과학 물의 상태 변화" aria-label="수업·업무에 맞는 앱 추천받기">
             <button type="submit" class="inspire-go">모아보기</button>
         </form>
       </div>
@@ -1081,7 +1081,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v49</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v50</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -3896,9 +3896,7 @@ function handleCommentAction_(payload) {
         if (searchWrap) searchWrap.classList.toggle('wide', forum);
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
-          searchInput.placeholder = forum
-            ? '제목, 종류, 작성자, 본문으로 검색...'
-            : '제목, 카테고리, 태그, 공유한 선생님, 메모, URL로 검색...';
+          searchInput.placeholder = '글 제목으로 찾기';
         }
         const addLabel = document.getElementById('btn-open-add-label');
         if (addLabel) addLabel.textContent = forum ? '새 글 쓰기' : '새 글 공유';
@@ -3976,7 +3974,7 @@ function handleCommentAction_(payload) {
             aria-pressed="${state.inspireChip === name}"
             class="inspire-chip ${state.inspireChip === name ? 'on' : ''}">${escapeHtml(name)}</button>
         `).join('');
-        input.placeholder = subjectMode ? '어떤 수업에 쓸 앱을 찾으세요? 예) 4학년 과학 물의 상태 변화' : '어떤 업무에 쓸 앱을 찾으세요? 예) 나이스 행발, 행사 준비…';
+        input.placeholder = subjectMode ? '예) 4학년 과학 물의 상태 변화' : '예) 나이스 행발, 행사 준비';
       }
 
       function inspireTokens(query, chip) {
@@ -5876,8 +5874,12 @@ function handleCommentAction_(payload) {
 
             if (action === 'inspire-chip') {
               const name = actionEl.dataset.name || '';
-              state.inspireChip = state.inspireChip === name ? '' : name;
+              const deselect = state.inspireChip === name;
+              state.inspireChip = deselect ? '' : name;
               renderInspireFinder();
+              // v50: 칩만 눌러도 바로 모아보기 (입력창 단원 포함), 다시 누르면 결과 닫기
+              if (deselect) closeInspireResult();
+              else runInspireSearch();
           } else if (action === 'inspire-open') {
               openInspireItem(actionEl.dataset.id);
           } else if (action === 'inspire-close') {
