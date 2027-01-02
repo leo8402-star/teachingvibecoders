@@ -38,12 +38,12 @@ function doGet() {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    // 인증 없는 조회는 제목·카테고리만 반환한다. 링크·태그·메모·작성자는 로그인 후에만.
+    // 인증 없는 조회는 제목·카테고리·설명만 반환한다. 링크·태그·작성자는 로그인 후에만.
     var data = readAll_();
     return jsonOutput_({
       items: data.items.map(function (item) {
         return {
-          id: item.id, title: item.title, subjects: item.subjects,
+          id: item.id, title: item.title, subjects: item.subjects, note: item.note,
           createdAt: item.createdAt, updatedAt: item.updatedAt
         };
       }),
