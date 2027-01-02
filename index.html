@@ -713,6 +713,11 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     header #auth-area .bg-indigo-600{background:#ffffff!important;color:#103E3A!important}
     header .w-px{background:rgba(255,255,255,.4)!important}
     header button:focus-visible,header label:focus-within{outline:2px solid #ffffff;outline-offset:2px}
+
+    /* v52: 검색창 2개를 contenteditable로 교체 — 폼 컨트롤이 아니라 크롬 비밀번호/자동완성이 인식할 수 없음 */
+    .ce-field{flex:1;min-width:0;height:100%;display:flex;align-items:center;outline:0;background:transparent;font:inherit;font-size:16px;color:#111111;white-space:nowrap;overflow:hidden;cursor:text}
+    .ce-field:empty::before{content:attr(data-placeholder);color:#9aa39f;pointer-events:none}
+    #inspire-finder #inspire-input{font-size:15px}
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-800">
@@ -895,21 +900,17 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       </button>
       <div id="search-box-wrap" class="relative search-field search-field-gray">
         <i data-lucide="search" class="search-field-icon"></i>
-        <input
-          type="text"
+        <div
           id="search-input"
-          name="board-filter-q7x"
-          autocomplete="off"
+          class="ce-field w-full h-full pl-11 pr-10 py-3 bg-white border border-slate-200/90 rounded-2xl text-sm shadow-sm"
+          contenteditable="plaintext-only"
+          role="textbox"
+          aria-label="글 제목으로 찾기"
+          data-placeholder="글 제목으로 찾기"
+          spellcheck="false"
           autocorrect="off"
           autocapitalize="off"
-          spellcheck="false"
-          data-1p-ignore
-          data-lpignore="true"
-          readonly
-          placeholder="글 제목으로 찾기"
-          aria-label="글 제목으로 찾기"
-          class="w-full h-full pl-11 pr-10 py-3 bg-white border border-slate-200/90 rounded-2xl text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
-        />
+        ></div>
         <button
           type="button"
           id="btn-clear-search"
@@ -945,7 +946,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
         </div>
         <div class="inspire-chips" id="inspire-chips" aria-label="빠른 선택"></div>
         <form class="inspire-searchrow search-field search-field-mint" id="inspire-form">
-            <input id="inspire-input" type="text" autocomplete="off" placeholder="예) 4학년 과학 물의 상태 변화" aria-label="수업·업무에 맞는 앱 추천받기">
+            <div id="inspire-input" class="ce-field" contenteditable="plaintext-only" role="textbox" data-placeholder="예) 4학년 과학 물의 상태 변화" aria-label="수업·업무에 맞는 앱 추천받기" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
             <button type="submit" class="inspire-go">모아보기</button>
         </form>
       </div>
@@ -1096,7 +1097,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v51</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v52</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -5301,7 +5302,48 @@ function handleCommentAction_(payload) {
       // =========================================================================
       // 11. 이벤트 바인딩
       // =========================================================================
+
+      // v52: 검색창은 <input>이 아닌 contenteditable div라 크롬 비밀번호/자동완성
+      // 드롭다운이 뜰 수 없다. 기존 코드의 .value/.placeholder 사용을 그대로 잇는다.
+      function installCeField(el, onEnter) {
+        if (!el || el.dataset.ceInstalled) return;
+        el.dataset.ceInstalled = '1';
+        Object.defineProperty(el, 'value', {
+          get() { return el.textContent.replace(/\u00a0/g, ' '); },
+          set(v) { el.textContent = v == null ? '' : String(v); },
+          configurable: true
+        });
+        Object.defineProperty(el, 'placeholder', {
+          get() { return el.dataset.placeholder || ''; },
+          set(v) { el.dataset.placeholder = v == null ? '' : String(v); },
+          configurable: true
+        });
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            if (onEnter) onEnter();
+          }
+        });
+        el.addEventListener('beforeinput', e => {
+          if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') e.preventDefault();
+        });
+        el.addEventListener('paste', e => {
+          e.preventDefault();
+          const text = ((e.clipboardData || window.clipboardData).getData('text') || '')
+            .replace(/[\r\n]+/g, ' ');
+          document.execCommand('insertText', false, text);
+        });
+        el.addEventListener('drop', e => e.preventDefault());
+        el.addEventListener('input', () => {
+          if (!el.textContent && el.innerHTML) el.innerHTML = '';
+        });
+      }
+
       function bindEvents() {
+        installCeField(document.getElementById('search-input'));
+        installCeField(document.getElementById('inspire-input'), () => {
+          document.getElementById('inspire-form').requestSubmit();
+        });
         // 상단 주요 버튼
         document.getElementById('tab-share').addEventListener('click', () => setBoardTab('자료'));
         document.getElementById('tab-forum').addEventListener('click', () => setBoardTab('포럼'));
@@ -5483,32 +5525,11 @@ function handleCommentAction_(payload) {
         // 검색 입력 (120ms 디바운스 후 cards-grid만 갱신)
         const searchInput = document.getElementById('search-input');
         const clearSearchBtn = document.getElementById('btn-clear-search');
-        // 브라우저 자동완성이 로그인 아이디를 검색창에 채우는 경우 방지:
-        // 처음에는 readonly라 자동완성이 채울 수 없고, 사용자가 클릭/포커스하면
-        // readonly를 풀면서 사용자 입력 전에 들어간 값은 비운다.
-        let searchTouchedByUser = false;
+        // v52: contenteditable이라 자동완성이 채울 수 없음
         searchInput.value = '';
         state.searchQuery = '';
         clearSearchBtn.classList.add('hidden');
-        const unlockSearchInput = () => {
-          if (!searchInput.readOnly) return;
-          searchInput.readOnly = false;
-          if (!searchTouchedByUser) {
-            searchInput.value = '';
-            state.searchQuery = '';
-            clearSearchBtn.classList.add('hidden');
-          }
-        };
-        searchInput.addEventListener('pointerdown', unlockSearchInput);
-        searchInput.addEventListener('focus', unlockSearchInput);
-        ['keydown', 'paste'].forEach(evt =>
-          searchInput.addEventListener(evt, () => {
-            unlockSearchInput();
-            searchTouchedByUser = true;
-          })
-        );
         searchInput.addEventListener('input', () => {
-          searchTouchedByUser = true;
           state.searchQuery = searchInput.value;
           clearSearchBtn.classList.toggle('hidden', !searchInput.value);
           clearTimeout(searchDebounceTimer);
@@ -5862,7 +5883,7 @@ function handleCommentAction_(payload) {
         // 카테고리 빠른 추가 입력: Enter 추가, Escape 취소
         document.addEventListener('keydown', e => {
           if (e.target.id !== 'quick-category-name') return;
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !e.isComposing) {
             e.preventDefault();
             submitQuickAddCategory();
           } else if (e.key === 'Escape') {
