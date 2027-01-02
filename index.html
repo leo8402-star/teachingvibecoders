@@ -722,7 +722,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
   <footer class="mt-10 border-t border-slate-200/80 bg-white py-5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
-      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v27</span>
+      <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v28</span>
     </div>
   </footer>
 
@@ -789,17 +789,12 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
           />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label for="item-subject" class="block text-xs font-bold text-slate-700 mb-1.5">카테고리</label>
-            <select
-              id="item-subject"
-              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-            >
-              <!-- JS 동적 생성 -->
-            </select>
-          </div>
-          <div>
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1.5">카테고리 <span class="font-semibold text-slate-400">(여러 개 선택 가능)</span></span>
+          <div id="item-subjects" class="flex flex-wrap gap-1.5"><!-- JS 동적 생성 --></div>
+        </div>
+
+        <div>
             <label for="item-purposes" class="block text-xs font-bold text-slate-700 mb-1.5">태그 (쉼표로 구분)</label>
             <input
               type="text"
@@ -807,7 +802,6 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
               placeholder="예: 바로 사용, 피드백 요청"
               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
-          </div>
         </div>
 
         <div>
@@ -1445,7 +1439,7 @@ https://example.com/notice-maker
           id: 'welcome-1',
           title: '동아리 공유 게시판에 오신 것을 환영합니다',
           url: '',
-          subject: '프롬프트/노하우',
+          subjects: ['프롬프트/노하우'],
           purposes: ['안내'],
           note: '만든 수업 도구, 업무 자동화, 프롬프트와 노하우를 새 글 공유 버튼으로 올려 주세요. 링크가 없어도 글만 공유할 수 있고, 피드백이 필요하면 질문/피드백 카테고리를 이용해 주세요.',
           author: '동아리 운영자',
@@ -1499,7 +1493,7 @@ function doGet() {
     return jsonOutput_({
       items: data.items.map(function (item) {
         return {
-          id: item.id, title: item.title, subject: item.subject,
+          id: item.id, title: item.title, subjects: item.subjects,
           createdAt: item.createdAt, updatedAt: item.updatedAt
         };
       }),
@@ -1635,6 +1629,37 @@ function cleanUrl_(value) {
   return /^https?:\/\//i.test(url) ? url : '';
 }
 
+// 다중 분류: subjects 배열로 주고받고, 시트에는 JSON 문자열로 저장한다.
+// 기존 단일 값('업무')이나 쉼표 구분('업무,수업 도구')도 배열로 읽힌다.
+function parseSubjects_(value) {
+  var list = [];
+  if (Array.isArray(value)) {
+    list = value;
+  } else if (typeof value === 'string' && value.trim() !== '') {
+    var trimmed = value.trim();
+    if (trimmed.charAt(0) === '[') {
+      try {
+        var parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch (err) {
+        list = trimmed.split(',');
+      }
+    } else {
+      list = trimmed.split(',');
+    }
+  }
+  var seen = {};
+  var result = [];
+  list.forEach(function (entry) {
+    var name = cleanText_(entry, 50);
+    if (name && name !== '전체' && !seen[name]) {
+      seen[name] = true;
+      result.push(name);
+    }
+  });
+  return result.length > 0 ? result.slice(0, 10) : ['기타'];
+}
+
 function readAll_() {
   ensureSheets_();
 
@@ -1652,7 +1677,7 @@ function readAll_() {
         id: String(row[0]),
         title: String(row[1] || ''),
         url: String(row[2] || ''),
-        subject: String(row[3] || '기타'),
+        subjects: parseSubjects_(row[3]),
         purposes: purposes,
         note: String(row[5] || ''),
         author: String(row[6] || ''),
@@ -1731,7 +1756,7 @@ function mergeAndSave_(payload, member) {
       id: cleanText_(raw.id, 100),
       title: cleanText_(raw.title, 200) || '제목 없음',
       url: cleanUrl_(raw.url),
-      subject: cleanText_(raw.subject, 50) || '기타',
+      subjects: parseSubjects_(raw.subjects !== undefined ? raw.subjects : raw.subject),
       purposes: (Array.isArray(raw.purposes) ? raw.purposes : [])
         .map(function (p) { return cleanText_(p, 50); }).filter(Boolean).slice(0, 10),
       note: cleanText_(raw.note, 2000),
@@ -1803,9 +1828,19 @@ function mergeAndSave_(payload, member) {
     mergedCategories.push({ name: '기타', color: 'slate', updatedAt: '' });
   }
 
+  // 삭제된 카테고리는 글의 분류에서만 빠지고, 남은 분류가 없으면 '기타'가 된다.
+  var liveCategoryNames = {};
+  mergedCategories.forEach(function (c) { liveCategoryNames[c.name] = true; });
+  mergedItems.forEach(function (item) {
+    var kept = (item.subjects || []).filter(function (name) {
+      return liveCategoryNames[name] || !tombstones['category:' + name];
+    });
+    item.subjects = kept.length > 0 ? kept : ['기타'];
+  });
+
   // 저장
   writeRows_(SHEET_ITEMS, ITEM_HEADERS, mergedItems.map(function (item) {
-    return [item.id, item.title, item.url, item.subject, JSON.stringify(item.purposes),
+    return [item.id, item.title, item.url, JSON.stringify(item.subjects), JSON.stringify(item.purposes),
       item.note, item.author, item.createdAt, item.updatedAt, item.ownerId || ''];
   }));
   writeRows_(SHEET_CATEGORIES, CATEGORY_HEADERS, mergedCategories.map(function (c) {
@@ -2315,6 +2350,8 @@ function handleCommentAction_(payload) {
         isCategoryExpanded: true,
         selectedNewCategoryColor: 'indigo',
         suggestedClassification: null,
+        formSubjects: [],
+        categoryTouched: false,
         parsedBulkList: [],
         pendingConfirmAction: null,
         pendingCancelAction: null,
@@ -2443,6 +2480,40 @@ function handleCommentAction_(payload) {
         return result.length > 0 ? result : DEFAULT_CATEGORIES.map(c => ({ ...c }));
       }
 
+      // 다중 분류 값 정규화: 배열 / JSON 문자열 / 쉼표 구분 / 단일값 모두 배열로
+      function parseSubjectsValue(value) {
+        let list = [];
+        if (Array.isArray(value)) {
+          list = value;
+        } else if (typeof value === 'string' && value.trim()) {
+          const trimmed = value.trim();
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) list = parsed;
+            } catch (err) {
+              list = trimmed.split(',');
+            }
+          } else {
+            list = trimmed.split(',');
+          }
+        }
+        const seen = new Set();
+        const result = [];
+        list.forEach(entry => {
+          const name = String(entry || '').trim();
+          if (name && name !== '전체' && !seen.has(name)) {
+            seen.add(name);
+            result.push(name);
+          }
+        });
+        return result.length > 0 ? result : ['기타'];
+      }
+
+      function itemSubjects(item) {
+        return parseSubjectsValue(item?.subjects !== undefined ? item.subjects : item?.subject);
+      }
+
       function normalizeItem(raw, idx = 0) {
         const fallbackNow = new Date().toISOString();
         const createdAt = raw?.createdAt && !Number.isNaN(new Date(raw.createdAt).getTime())
@@ -2456,14 +2527,15 @@ function handleCommentAction_(payload) {
           : (typeof raw?.purposes === 'string'
               ? raw.purposes.split(',').map(p => p.trim()).filter(Boolean)
               : []);
-        const rawSubject = String(raw?.subject || '기타').trim() || '기타';
-        const validSubject = state.categories.some(c => c.name === rawSubject) ? rawSubject : '기타';
+        const rawSubjects = parseSubjectsValue(raw?.subjects !== undefined ? raw.subjects : raw?.subject);
+        const validSubjects = rawSubjects.filter(name => state.categories.some(c => c.name === name));
+        const subjects = validSubjects.length > 0 ? validSubjects : ['기타'];
 
         return {
           id: raw?.id ? String(raw.id) : `imp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${idx}`,
           title: String(raw?.title || '제목 없음').trim() || '제목 없음',
           url: String(raw?.url || '').trim(),
-          subject: validSubject,
+          subjects,
           purposes: purposes.length > 0 ? purposes : ['바로 사용'],
           note: String(raw?.note || '').trim(),
           author: String(raw?.author || '').trim() || '익명',
@@ -2936,7 +3008,7 @@ function handleCommentAction_(payload) {
         const q = state.searchQuery.trim().toLowerCase();
 
         const filtered = state.items.filter(item => {
-          if (state.selectedSubject !== '전체' && item.subject !== state.selectedSubject) {
+          if (state.selectedSubject !== '전체' && !itemSubjects(item).includes(state.selectedSubject)) {
             return false;
           }
           if (state.selectedPurpose !== '전체' && !(item.purposes || []).includes(state.selectedPurpose)) {
@@ -2946,7 +3018,7 @@ function handleCommentAction_(payload) {
             const haystack = [
               item.title,
               item.author || '',
-              item.subject,
+              ...itemSubjects(item),
               ...(item.purposes || []),
               item.note || '',
               item.url || ''
@@ -3012,16 +3084,36 @@ function handleCommentAction_(payload) {
         }
       }
 
-      function renderSubjectSelectOptions() {
-        const select = document.getElementById('item-subject');
-        if (!select) return;
-        const current = select.value;
-        select.innerHTML = state.categories.map(cat =>
-          `<option value="${escapeHtml(cat.name)}">${escapeHtml(cat.name)}</option>`
-        ).join('');
-        if (state.categories.some(c => c.name === current)) {
-          select.value = current;
-        }
+      function renderSubjectChips() {
+        const container = document.getElementById('item-subjects');
+        if (!container) return;
+        // 사라진 카테고리는 선택에서 제외
+        state.formSubjects = state.formSubjects.filter(name =>
+          state.categories.some(c => c.name === name));
+        container.innerHTML = state.categories.map(cat => {
+          const style = COLOR_PALETTE[cat.color] || COLOR_PALETTE.slate;
+          const isActive = state.formSubjects.includes(cat.name);
+          return `
+            <button
+              type="button"
+              data-action="toggle-form-subject"
+              data-subject="${escapeHtml(cat.name)}"
+              aria-pressed="${isActive}"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${isActive
+                ? `${style.bg} text-white border-transparent shadow-sm`
+                : `${style.soft} ${style.text} ${style.border} hover:brightness-95`}"
+            >
+              <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white' : style.dot}"></span>
+              <span>${escapeHtml(cat.name)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function setFormSubjects(names) {
+        state.formSubjects = parseSubjectsValue(names)
+          .filter(name => state.categories.some(c => c.name === name));
+        renderSubjectChips();
       }
 
       function renderSubjectTabs() {
@@ -3073,7 +3165,7 @@ function handleCommentAction_(payload) {
 
         const categoryTabsHtml = visibleCategories.map(cat => {
           const style = COLOR_PALETTE[cat.color] || COLOR_PALETTE.slate;
-          const count = state.items.filter(i => i.subject === cat.name).length;
+          const count = state.items.filter(i => itemSubjects(i).includes(cat.name)).length;
           const isActive = state.selectedSubject === cat.name;
           return `
             <button
@@ -3152,7 +3244,10 @@ function handleCommentAction_(payload) {
         grid.classList.remove('hidden');
 
         grid.innerHTML = list.map(item => {
-          const style = getCategoryStyle(item.subject);
+          const subjectChipsHtml = itemSubjects(item).map(name => {
+            const chipStyle = getCategoryStyle(name);
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${chipStyle.soft} ${chipStyle.text} ${chipStyle.border}"><span class="w-1.5 h-1.5 rounded-full ${chipStyle.dot}"></span>${escapeHtml(name)}</span>`;
+          }).join('');
           const rawUrl = String(item.url || '').trim();
           const hasUrl = Boolean(rawUrl);
           const safe = hasUrl && isSafeUrl(rawUrl);
@@ -3239,10 +3334,7 @@ function handleCommentAction_(payload) {
               <div class="space-y-2.5">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${style.soft} ${style.text} ${style.border}">
-                      <span class="w-1.5 h-1.5 rounded-full ${style.dot}"></span>
-                      ${escapeHtml(item.subject)}
-                    </span>
+                    ${subjectChipsHtml}
                     ${!hasUrl && !guestView ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">링크 미등록</span>` : ''}
                     ${hasUrl && !safe && !guestView ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">차단됨</span>` : ''}
                   </div>
@@ -3318,7 +3410,7 @@ function handleCommentAction_(payload) {
       }
 
       function renderAll() {
-        renderSubjectSelectOptions();
+        renderSubjectChips();
         renderSubjectTabs();
         renderPurposeTags();
         updateSortUI();
@@ -3340,7 +3432,7 @@ function handleCommentAction_(payload) {
 
         container.innerHTML = state.categories.map((cat, idx) => {
           const style = COLOR_PALETTE[cat.color] || COLOR_PALETTE.slate;
-          const count = state.items.filter(i => i.subject === cat.name).length;
+          const count = state.items.filter(i => itemSubjects(i).includes(cat.name)).length;
           const isProtected = cat.name === '기타';
           const isFirst = idx === 0;
           const isLast = idx === state.categories.length - 1;
@@ -3520,8 +3612,10 @@ function handleCommentAction_(payload) {
             { name: oldName, deletedAt: new Date().toISOString() }
           ];
           state.items.forEach(item => {
-            if (item.subject === oldName) {
-              item.subject = newName;
+            const subjects = itemSubjects(item);
+            if (subjects.includes(oldName)) {
+              item.subjects = [...new Set(subjects.map(name => name === oldName ? newName : name))];
+              delete item.subject;
             }
           });
           if (state.selectedSubject === oldName) {
@@ -3667,20 +3761,18 @@ function handleCommentAction_(payload) {
 
         const suggestion = classifyContent(title, url, note);
         state.suggestedClassification = suggestion;
-        const subjectSelect = document.getElementById('item-subject');
         const purposesInput = document.getElementById('item-purposes');
 
         if (!state.categoryTouched && title) {
-          subjectSelect.value = suggestion.subject;
+          setFormSubjects([suggestion.subject]);
           if (!purposesInput.value.trim()) purposesInput.value = suggestion.purposes.join(', ');
           textEl.textContent = `${suggestion.subject} · ${suggestion.purposes.join(', ')} (제목으로 자동 분류했어요. 직접 바꿀 수 있어요)`;
           banner.classList.remove('hidden');
           return;
         }
 
-        const currentSubject = subjectSelect.value;
         const currentPurposes = purposesInput.value.trim();
-        if (suggestion.subject !== currentSubject || !currentPurposes) {
+        if (!state.formSubjects.includes(suggestion.subject) || !currentPurposes) {
           textEl.textContent = `${suggestion.subject} · ${suggestion.purposes.join(', ')}`;
           banner.classList.remove('hidden');
         } else {
@@ -3690,15 +3782,15 @@ function handleCommentAction_(payload) {
 
       function openItemModal(item = null) {
         if (!requireLogin()) return;
-        renderSubjectSelectOptions();
+        renderSubjectChips();
         const isEdit = Boolean(item);
         document.getElementById('item-modal-title').textContent = isEdit ? '글 수정' : '새 글 공유';
         document.getElementById('item-id').value = isEdit ? item.id : '';
         document.getElementById('item-title').value = isEdit ? item.title : '';
         document.getElementById('item-url').value = isEdit ? (item.url || '') : '';
-        document.getElementById('item-subject').value = isEdit && state.categories.some(c => c.name === item.subject)
-          ? item.subject
-          : (state.selectedSubject !== '전체' ? state.selectedSubject : (state.categories[0]?.name || '기타'));
+        setFormSubjects(isEdit
+          ? itemSubjects(item)
+          : [state.selectedSubject !== '전체' ? state.selectedSubject : (state.categories[0]?.name || '기타')]);
         document.getElementById('item-purposes').value = isEdit ? (item.purposes || []).join(', ') : '';
         document.getElementById('item-note').value = isEdit ? (item.note || '') : '';
         document.getElementById('item-author').value = isEdit ? (item.author || getSavedAuthor()) : ((getCurrentMember() || {}).nickname || getSavedAuthor());
@@ -3737,7 +3829,7 @@ function handleCommentAction_(payload) {
           return {
             title,
             url,
-            subject: hasHeaderSubject ? (existsInCategories ? currentSubject : '기타') : cls.subject,
+            subjects: [hasHeaderSubject ? (existsInCategories ? currentSubject : '기타') : cls.subject],
             originalSubject: hasHeaderSubject ? currentSubject : null,
             isNewCategory: hasHeaderSubject && !existsInCategories,
             purposes: cls.purposes
@@ -3827,7 +3919,7 @@ function handleCommentAction_(payload) {
             ? '제목·URL 중복'
             : (isDupUrl ? 'URL 중복' : (isDupTitle ? '제목 중복' : ''));
           const willSkip = skipDuplicates && isDuplicate;
-          const targetSubject = (autoAddCategories && row.originalSubject) ? row.originalSubject : row.subject;
+          const targetSubject = (autoAddCategories && row.originalSubject) ? row.originalSubject : (row.subjects?.[0] || '기타');
           const willAddCategory = autoAddCategories && row.isNewCategory && !willSkip;
           return {
             ...row,
@@ -4173,12 +4265,10 @@ function handleCommentAction_(payload) {
         ['item-title', 'item-url', 'item-note'].forEach(id => {
           document.getElementById(id).addEventListener('input', updateAutoClassifyBanner);
         });
-        document.getElementById('item-subject').addEventListener('change', () => {
-          state.categoryTouched = true;
-        });
         document.getElementById('btn-apply-suggestion').addEventListener('click', () => {
           if (!state.suggestedClassification) return;
-          document.getElementById('item-subject').value = state.suggestedClassification.subject;
+          setFormSubjects([state.suggestedClassification.subject]);
+          state.categoryTouched = true;
           document.getElementById('item-purposes').value = state.suggestedClassification.purposes.join(', ');
           document.getElementById('auto-classify-banner').classList.add('hidden');
         });
@@ -4190,9 +4280,9 @@ function handleCommentAction_(payload) {
           const urlRaw = document.getElementById('item-url').value.trim();
           const url = urlRaw && !/^[a-z][a-z0-9+.-]*:/i.test(urlRaw) ? `https://${urlRaw}` : urlRaw;
           const note = document.getElementById('item-note').value.trim();
-          const subject = (!id && !state.categoryTouched && title)
-            ? classifyContent(title, url, note).subject
-            : (document.getElementById('item-subject').value || '기타');
+          const subjects = (!id && !state.categoryTouched && title)
+            ? [classifyContent(title, url, note).subject]
+            : (state.formSubjects.length > 0 ? [...state.formSubjects] : ['기타']);
           const purposesInput = document.getElementById('item-purposes').value.trim();
           const authorInput = document.getElementById('item-author').value.trim();
           const author = authorInput || '익명';
@@ -4221,16 +4311,17 @@ function handleCommentAction_(payload) {
               const isUnchanged =
                 prev.title === title &&
                 String(prev.url || '') === url &&
-                prev.subject === subject &&
+                JSON.stringify(itemSubjects(prev)) === JSON.stringify(subjects) &&
                 isSamePurposes &&
                 String(prev.note || '') === note &&
                 String(prev.author || '') === author;
 
+              const { subject: _legacySubject, ...prevRest } = prev;
               state.items[targetIdx] = {
-                ...prev,
+                ...prevRest,
                 title,
                 url,
-                subject,
+                subjects,
                 purposes: parsedPurposes,
                 note,
                 author,
@@ -4252,7 +4343,9 @@ function handleCommentAction_(payload) {
             id: 'app-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
             title,
             url,
-            subject: state.categories.some(c => c.name === subject) ? subject : '기타',
+            subjects: subjects.filter(name => state.categories.some(c => c.name === name)).length > 0
+              ? subjects.filter(name => state.categories.some(c => c.name === name))
+              : ['기타'],
             purposes: parsedPurposes,
             note,
             author,
@@ -4294,7 +4387,7 @@ function handleCommentAction_(payload) {
             id: 'bulk-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) + '-' + idx,
             title: row.title,
             url: row.url,
-            subject: state.categories.some(c => c.name === row.targetSubject) ? row.targetSubject : '기타',
+            subjects: [state.categories.some(c => c.name === row.targetSubject) ? row.targetSubject : '기타'],
             purposes: row.purposes,
             note: '',
             author: getSavedAuthor() || '익명',
@@ -4405,7 +4498,16 @@ function handleCommentAction_(payload) {
           if (!actionEl) return;
           const action = actionEl.dataset.action;
 
-          if (action === 'select-subject') {
+            if (action === 'toggle-form-subject') {
+              const name = actionEl.dataset.subject;
+              if (name) {
+                state.categoryTouched = true;
+                state.formSubjects = state.formSubjects.includes(name)
+                  ? state.formSubjects.filter(n => n !== name)
+                  : [...state.formSubjects, name];
+                renderSubjectChips();
+              }
+          } else if (action === 'select-subject') {
             state.selectedSubject = actionEl.dataset.subject || '전체';
             renderSubjectTabs();
             renderCards();
@@ -4496,11 +4598,11 @@ function handleCommentAction_(payload) {
           } else if (action === 'delete-category') {
             const name = actionEl.dataset.name;
             if (!name || name === '기타') return;
-            const affectedCount = state.items.filter(i => i.subject === name).length;
+            const affectedCount = state.items.filter(i => itemSubjects(i).includes(name)).length;
             openConfirmModal(
               `'${name}' 카테고리 삭제`,
               affectedCount > 0
-                ? `'${name}' 카테고리를 삭제하면 소속된 ${affectedCount}개의 글이 자동으로 '기타'로 이동합니다.`
+                ? `'${name}' 카테고리를 삭제하면 ${affectedCount}개의 글에서 이 분류만 빠집니다. 남은 분류가 없는 글은 '기타'가 됩니다.`
                 : `'${name}' 카테고리를 삭제하시겠습니까?`,
               () => {
                 state.deletedCategories = [
@@ -4509,7 +4611,12 @@ function handleCommentAction_(payload) {
                 ];
                 state.categories = state.categories.filter(c => c.name !== name);
                 state.items.forEach(item => {
-                  if (item.subject === name) item.subject = '기타';
+                  const subjects = itemSubjects(item);
+                  if (subjects.includes(name)) {
+                    const kept = subjects.filter(n => n !== name);
+                    item.subjects = kept.length > 0 ? kept : ['기타'];
+                    delete item.subject;
+                  }
                 });
                 if (state.selectedSubject === name) state.selectedSubject = '전체';
                 state.editingCategoryIndex = null;

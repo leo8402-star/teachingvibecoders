@@ -43,7 +43,7 @@ function doGet() {
     return jsonOutput_({
       items: data.items.map(function (item) {
         return {
-          id: item.id, title: item.title, subject: item.subject,
+          id: item.id, title: item.title, subjects: item.subjects,
           createdAt: item.createdAt, updatedAt: item.updatedAt
         };
       }),
@@ -179,6 +179,37 @@ function cleanUrl_(value) {
   return /^https?:\/\//i.test(url) ? url : '';
 }
 
+// 다중 분류: subjects 배열로 주고받고, 시트에는 JSON 문자열로 저장한다.
+// 기존 단일 값('업무')이나 쉼표 구분('업무,수업 도구')도 배열로 읽힌다.
+function parseSubjects_(value) {
+  var list = [];
+  if (Array.isArray(value)) {
+    list = value;
+  } else if (typeof value === 'string' && value.trim() !== '') {
+    var trimmed = value.trim();
+    if (trimmed.charAt(0) === '[') {
+      try {
+        var parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) list = parsed;
+      } catch (err) {
+        list = trimmed.split(',');
+      }
+    } else {
+      list = trimmed.split(',');
+    }
+  }
+  var seen = {};
+  var result = [];
+  list.forEach(function (entry) {
+    var name = cleanText_(entry, 50);
+    if (name && name !== '전체' && !seen[name]) {
+      seen[name] = true;
+      result.push(name);
+    }
+  });
+  return result.length > 0 ? result.slice(0, 10) : ['기타'];
+}
+
 function readAll_() {
   ensureSheets_();
 
@@ -196,7 +227,7 @@ function readAll_() {
         id: String(row[0]),
         title: String(row[1] || ''),
         url: String(row[2] || ''),
-        subject: String(row[3] || '기타'),
+        subjects: parseSubjects_(row[3]),
         purposes: purposes,
         note: String(row[5] || ''),
         author: String(row[6] || ''),
@@ -275,7 +306,7 @@ function mergeAndSave_(payload, member) {
       id: cleanText_(raw.id, 100),
       title: cleanText_(raw.title, 200) || '제목 없음',
       url: cleanUrl_(raw.url),
-      subject: cleanText_(raw.subject, 50) || '기타',
+      subjects: parseSubjects_(raw.subjects !== undefined ? raw.subjects : raw.subject),
       purposes: (Array.isArray(raw.purposes) ? raw.purposes : [])
         .map(function (p) { return cleanText_(p, 50); }).filter(Boolean).slice(0, 10),
       note: cleanText_(raw.note, 2000),
@@ -347,9 +378,19 @@ function mergeAndSave_(payload, member) {
     mergedCategories.push({ name: '기타', color: 'slate', updatedAt: '' });
   }
 
+  // 삭제된 카테고리는 글의 분류에서만 빠지고, 남은 분류가 없으면 '기타'가 된다.
+  var liveCategoryNames = {};
+  mergedCategories.forEach(function (c) { liveCategoryNames[c.name] = true; });
+  mergedItems.forEach(function (item) {
+    var kept = (item.subjects || []).filter(function (name) {
+      return liveCategoryNames[name] || !tombstones['category:' + name];
+    });
+    item.subjects = kept.length > 0 ? kept : ['기타'];
+  });
+
   // 저장
   writeRows_(SHEET_ITEMS, ITEM_HEADERS, mergedItems.map(function (item) {
-    return [item.id, item.title, item.url, item.subject, JSON.stringify(item.purposes),
+    return [item.id, item.title, item.url, JSON.stringify(item.subjects), JSON.stringify(item.purposes),
       item.note, item.author, item.createdAt, item.updatedAt, item.ownerId || ''];
   }));
   writeRows_(SHEET_CATEGORIES, CATEGORY_HEADERS, mergedCategories.map(function (c) {
