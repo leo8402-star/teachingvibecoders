@@ -868,7 +868,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v39</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v40</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -3637,14 +3637,87 @@ function handleCommentAction_(payload) {
         return 0;
       }
 
-      // 대표 글 이미지: 카테고리별 SVG 선 그림 (검정 + 담플 민트만)
+      // 대표 글 이미지: 카테고리별 SVG 선 그림 (검정 + 담플 민트만, 외부 파일 없음)
+      // 다중 분류는 첫 카테고리 기준, 제목에 '지형'이 있으면 지형 그림 우선
       function featureArt(item) {
         const subjects = itemSubjects(item);
         const title = String(item.title || '');
         const ink = '#222222', teal = '#2A7A70', deep = '#103E3A', gray = '#b9b9b9', tint = '#eef4f2';
-        let inner = '';
-        if (subjects.includes('3D/메타버스') || /3d|메타버스|지형/i.test(title)) {
-          inner = `<polygon points="200,246 356,172 200,98 44,172" fill="${tint}" stroke="${ink}" stroke-width="3"/>`
+        const art = {
+          // 과학: 플라스크 + 원자
+          '과학': `<path d="M176 52 H224 M188 52 V118 L138 226 Q132 242 150 242 H250 Q268 242 262 226 L212 118 V52" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M162 178 H238 L262 226 Q268 242 250 242 H150 Q132 242 138 226 Z" fill="${tint}" stroke="${teal}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<g fill="#ffffff" stroke="${teal}" stroke-width="2.5"><circle cx="182" cy="208" r="8"/><circle cx="216" cy="222" r="6"/><circle cx="204" cy="194" r="5"/></g>`
+            + `<circle cx="300" cy="86" r="7" fill="${deep}"/>`
+            + `<g fill="none" stroke="${teal}" stroke-width="2.5"><ellipse cx="300" cy="86" rx="44" ry="17"/><ellipse cx="300" cy="86" rx="44" ry="17" transform="rotate(60 300 86)"/><ellipse cx="300" cy="86" rx="44" ry="17" transform="rotate(120 300 86)"/></g>`
+            + `<path d="M84 92 h34 M101 75 v34" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`,
+          // 국어: 펼친 책 + 연필
+          '국어': `<path d="M200 96 C 168 72, 118 66, 76 78 V224 C 118 212, 168 218, 200 242 C 232 218, 282 212, 324 224 V78 C 282 66, 232 72, 200 96 Z" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M200 96 V242" stroke="${ink}" stroke-width="3"/>`
+            + `<path d="M98 108 C 130 100, 162 104, 184 118 M98 136 C 130 128, 162 132, 184 146 M98 164 C 130 156, 162 160, 184 174" fill="none" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`
+            + `<path d="M216 118 C 238 104, 270 100, 302 108 M216 146 C 238 132, 270 128, 302 136" fill="none" stroke="${teal}" stroke-width="3" stroke-linecap="round"/>`
+            + `<g transform="rotate(38 306 208)"><rect x="292" y="150" width="26" height="92" fill="${tint}" stroke="${ink}" stroke-width="3"/><polygon points="292,242 318,242 305,268" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><polygon points="300,258 310,258 305,268" fill="${deep}"/><rect x="292" y="150" width="26" height="14" fill="${deep}"/></g>`,
+          // 수학: 도형 + 자
+          '수학': `<circle cx="128" cy="116" r="52" fill="${tint}" stroke="${ink}" stroke-width="3.5"/>`
+            + `<path d="M128 64 V116 H180" fill="none" stroke="${teal}" stroke-width="3"/>`
+            + `<polygon points="246,58 318,178 174,178" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M246 58 V178" stroke="${gray}" stroke-width="2.5" stroke-dasharray="6 6"/>`
+            + `<g transform="rotate(-14 200 232)"><rect x="78" y="214" width="244" height="36" fill="#ffffff" stroke="${ink}" stroke-width="3.5"/><path d="M104 214 v14 M134 214 v20 M164 214 v14 M194 214 v20 M224 214 v14 M254 214 v20 M284 214 v14" stroke="${teal}" stroke-width="3"/></g>`
+            + `<path d="M318 84 h30 M333 69 v30" stroke="${deep}" stroke-width="4" stroke-linecap="round"/>`,
+          // 사회: 지구 + 지도 핀
+          '사회': `<circle cx="186" cy="152" r="96" fill="${tint}" stroke="${ink}" stroke-width="3.5"/>`
+            + `<ellipse cx="186" cy="152" rx="44" ry="96" fill="none" stroke="${teal}" stroke-width="2.5"/>`
+            + `<path d="M90 152 H282 M104 104 H268 M104 200 H268" fill="none" stroke="${teal}" stroke-width="2.5"/>`
+            + `<path d="M126 104 q26 -18 44 2 q-8 20 -30 18 q-22 -2 -14 -20 Z M214 178 q30 -8 40 14 q-16 18 -38 8 q-14 -10 -2 -22 Z" fill="#ffffff" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`
+            + `<path d="M306 62 c-24 0 -40 16 -40 38 c0 28 40 62 40 62 s40 -34 40 -62 c0 -22 -16 -38 -40 -38 Z" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<circle cx="306" cy="100" r="14" fill="${deep}"/>`,
+          // 도덕: 하트 + 손
+          '도덕': `<path d="M200 238 C 120 184, 92 140, 92 104 C 92 72, 116 52, 144 52 C 168 52, 190 66, 200 86 C 210 66, 232 52, 256 52 C 284 52, 308 72, 308 104 C 308 140, 280 184, 200 238 Z" fill="${tint}" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M200 206 C 152 172, 132 144, 132 118" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round"/>`
+            + `<path d="M74 252 C 116 226, 156 222, 200 238 C 244 222, 284 226, 326 252" fill="none" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`
+            + `<path d="M104 264 C 140 246, 170 244, 200 254 C 230 244, 260 246, 296 264" fill="none" stroke="${teal}" stroke-width="3" stroke-linecap="round"/>`,
+          // 음악: 음표 + 오선
+          '음악': `<path d="M56 96 H344 M56 122 H344 M56 148 H344 M56 174 H344 M56 200 H344" stroke="${gray}" stroke-width="2.5"/>`
+            + `<path d="M168 214 V84 L272 62 V192" fill="none" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`
+            + `<polygon points="168,84 272,62 272,96 168,118" fill="${deep}"/>`
+            + `<ellipse cx="146" cy="216" rx="24" ry="17" fill="#ffffff" stroke="${ink}" stroke-width="3.5" transform="rotate(-16 146 216)"/>`
+            + `<ellipse cx="250" cy="194" rx="24" ry="17" fill="${tint}" stroke="${ink}" stroke-width="3.5" transform="rotate(-16 250 194)"/>`
+            + `<path d="M96 240 q14 -18 30 0 q16 18 32 0" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round"/>`
+            + `<circle cx="318" cy="238" r="5" fill="${teal}"/><circle cx="92" cy="66" r="5" fill="${teal}"/>`,
+          // 창체: 별 + 새싹
+          '창체': `<polygon points="200,44 228,118 306,120 244,168 266,244 200,200 134,244 156,168 94,120 172,118" fill="${tint}" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M200 238 V176" stroke="${teal}" stroke-width="4" stroke-linecap="round"/>`
+            + `<path d="M200 196 C 172 196, 156 180, 154 154 C 180 154, 198 168, 200 196 Z" fill="#ffffff" stroke="${teal}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<path d="M200 182 C 228 182, 244 166, 246 140 C 220 140, 202 154, 200 182 Z" fill="#ffffff" stroke="${teal}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<path d="M146 262 H254" stroke="${ink}" stroke-width="3.5" stroke-linecap="round"/>`
+            + `<circle cx="92" cy="72" r="5" fill="${deep}"/><circle cx="316" cy="84" r="5" fill="${deep}"/>`,
+          // 학급: 알림장
+          '학급': `<path d="M118 42 H252 L288 78 V258 H118 Z" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M252 42 V78 H288" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<rect x="140" y="66" width="72" height="12" fill="${deep}"/>`
+            + `<g stroke="${ink}" stroke-width="2.5" fill="#ffffff"><rect x="140" y="120" width="16" height="16"/><rect x="140" y="156" width="16" height="16"/><rect x="140" y="192" width="16" height="16"/></g>`
+            + `<path d="M143 128 L148 134 L155 121 M143 164 L148 170 L155 157" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`
+            + `<path d="M168 128 H262 M168 164 H244 M168 200 H256" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`
+            + `<circle cx="316" cy="226" r="30" fill="${tint}" stroke="${ink}" stroke-width="3"/><path d="M316 208 V226 L330 234" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round"/>`,
+          // 업무: 표 + 체크
+          '업무': `<rect x="66" y="54" width="268" height="196" fill="#ffffff" stroke="${ink}" stroke-width="3.5"/>`
+            + `<rect x="66" y="54" width="268" height="40" fill="${deep}"/>`
+            + `<path d="M92 74 H150 M196 74 H248 M288 74 H318" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>`
+            + `<path d="M66 146 H334 M66 198 H334 M156 94 V250 M246 94 V250" stroke="${gray}" stroke-width="2"/>`
+            + `<path d="M86 120 H136 M176 120 H226 M266 120 H314 M86 172 H136 M86 224 H136 M176 224 H226" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`
+            + `<circle cx="201" cy="172" r="17" fill="${tint}" stroke="${teal}" stroke-width="3"/>`
+            + `<path d="M192 172 L199 179 L211 164" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+          // 나이스: 문서 + 도장
+          '나이스': `<path d="M104 40 H248 L292 84 V260 H104 Z" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M248 40 V84 H292" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<rect x="128" y="70" width="88" height="13" fill="${deep}"/>`
+            + `<path d="M128 112 H268 M128 140 H268 M128 168 H232" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`
+            + `<rect x="128" y="196" width="76" height="40" fill="none" stroke="${gray}" stroke-width="2.5"/><path d="M128 216 H204 M166 196 V236" stroke="${gray}" stroke-width="2.5"/>`
+            + `<circle cx="284" cy="216" r="40" fill="#ffffff" stroke="${teal}" stroke-width="4"/>`
+            + `<circle cx="284" cy="216" r="29" fill="none" stroke="${teal}" stroke-width="2.5"/>`
+            + `<path d="M266 216 L279 229 L304 202" fill="none" stroke="${deep}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+          // 3D/메타버스: 지형 (기존 유지)
+          '3D/메타버스': `<polygon points="200,246 356,172 200,98 44,172" fill="${tint}" stroke="${ink}" stroke-width="3"/>`
             + `<path d="M84 196 L200 140 L316 196 M112 184 L200 140 L288 184" fill="none" stroke="${gray}" stroke-width="2"/>`
             + `<path d="M64 208 L200 246 L336 208 M200 246 L200 196" fill="none" stroke="${gray}" stroke-width="2"/>`
             + `<polygon points="104,182 172,74 240,182" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
@@ -3659,46 +3732,44 @@ function handleCommentAction_(payload) {
             + `<path d="M88 224 V234 M120 236 V244 M306 229 V238" stroke="${ink}" stroke-width="2.5"/>`
             + `<circle cx="330" cy="56" r="18" fill="#ffffff" stroke="${teal}" stroke-width="3"/>`
             + `<path d="M330 42 L337 62 L330 57 L323 62 Z" fill="${deep}"/>`
-            + `<text x="330" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="${deep}">N</text>`;
-        } else if (subjects.includes('문서·이미지') || /pdf|이미지|gif|스캔/i.test(title)) {
-          inner = `<rect x="44" y="84" width="128" height="128" fill="#ffffff" stroke="${ink}" stroke-width="3"/>`
-            + `<circle cx="82" cy="118" r="13" fill="none" stroke="${teal}" stroke-width="3"/>`
-            + `<polygon points="56,200 104,142 134,176 148,160 164,200" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
-            + `<path d="M188 148 H226 M214 134 L228 148 L214 162" fill="none" stroke="${teal}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
-            + `<path d="M246 56 H326 L356 86 V244 H246 Z" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
-            + `<rect x="262" y="108" width="78" height="34" fill="${deep}"/>`
-            + `<path d="M262 168 H340 M262 192 H340 M262 216 H312" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`;
-        } else if (subjects.includes('수업 도구') || /웹캠|칠판|퀴즈|보드/i.test(title)) {
-          inner = `<rect x="58" y="72" width="284" height="178" fill="${deep}" stroke="${ink}" stroke-width="3"/>`
+            + `<text x="330" y="36" text-anchor="middle" font-size="13" font-weight="700" fill="${deep}">N</text>`,
+          // 수업 도구: 칠판
+          '수업 도구': `<rect x="58" y="72" width="284" height="178" fill="${deep}" stroke="${ink}" stroke-width="3.5"/>`
             + `<path d="M84 112 H210 M84 142 H238 M84 172 H182" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>`
             + `<rect x="246" y="96" width="76" height="56" fill="#ffffff" stroke="${ink}" stroke-width="3"/>`
             + `<circle cx="284" cy="118" r="11" fill="none" stroke="${teal}" stroke-width="3"/>`
+            + `<path d="M256 142 L276 124 L292 136 L304 126 L316 142" fill="none" stroke="${teal}" stroke-width="2.5" stroke-linejoin="round"/>`
             + `<rect x="178" y="38" width="44" height="26" rx="6" fill="#ffffff" stroke="${ink}" stroke-width="3"/>`
             + `<circle cx="200" cy="51" r="7" fill="${teal}"/>`
-            + `<path d="M58 262 H342" stroke="${ink}" stroke-width="3"/>`;
-        } else if (subjects.includes('업무') || subjects.includes('나이스') || /교육과정|업무|채점|생성기/i.test(title)) {
-          inner = `<rect x="66" y="54" width="268" height="196" fill="#ffffff" stroke="${ink}" stroke-width="3"/>`
-            + `<rect x="66" y="54" width="268" height="40" fill="${deep}"/>`
-            + `<path d="M92 74 H150 M196 74 H248 M288 74 H318" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>`
-            + `<path d="M66 146 H334 M66 198 H334 M156 94 V250 M246 94 V250" stroke="${gray}" stroke-width="2"/>`
-            + `<path d="M86 120 H136 M176 120 H226 M266 120 H314 M86 172 H136 M86 224 H136 M176 224 H226" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`
-            + `<circle cx="201" cy="172" r="17" fill="${tint}" stroke="${teal}" stroke-width="3"/>`
-            + `<path d="M192 172 L199 179 L211 164" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-        } else if (subjects.includes('학급') || /알림장|학급/i.test(title)) {
-          inner = `<path d="M118 42 H252 L288 78 V258 H118 Z" fill="#ffffff" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
-            + `<path d="M252 42 V78 H288" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
-            + `<rect x="140" y="66" width="72" height="12" fill="${deep}"/>`
-            + `<g stroke="${ink}" stroke-width="2.5" fill="#ffffff"><rect x="140" y="120" width="16" height="16"/><rect x="140" y="156" width="16" height="16"/><rect x="140" y="192" width="16" height="16"/></g>`
-            + `<path d="M143 128 L148 134 L155 121 M143 164 L148 170 L155 157" fill="none" stroke="${teal}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`
-            + `<path d="M168 128 H262 M168 164 H244 M168 200 H256" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`;
-        } else {
-          inner = `<rect x="92" y="52" width="216" height="196" fill="#ffffff" stroke="${ink}" stroke-width="3"/>`
-            + `<path d="M92 104 H308" stroke="${ink}" stroke-width="3"/>`
-            + `<rect x="116" y="72" width="84" height="12" fill="${deep}"/>`
-            + `<path d="M116 136 H284 M116 166 H284 M116 196 H228" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`
-            + `<path d="M116 226 H196" stroke="${teal}" stroke-width="4" stroke-linecap="round"/>`;
-        }
-        return `<svg viewBox="0 0 400 300" role="img" aria-hidden="true"><rect x="0" y="0" width="400" height="300" fill="#fcfcfc"/>${inner}</svg>`;
+            + `<path d="M58 262 H342 M96 262 l-14 22 M304 262 l14 22" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
+          // 문서·이미지: 사진 → PDF
+          '문서·이미지': `<rect x="44" y="84" width="128" height="128" fill="#ffffff" stroke="${ink}" stroke-width="3.5"/>`
+            + `<circle cx="82" cy="118" r="13" fill="none" stroke="${teal}" stroke-width="3"/>`
+            + `<polygon points="56,200 104,142 134,176 148,160 164,200" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<path d="M188 148 H226 M214 134 L228 148 L214 162" fill="none" stroke="${teal}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+            + `<path d="M246 56 H326 L356 86 V244 H246 Z" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M326 56 V86 H356" fill="${tint}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+            + `<rect x="262" y="108" width="78" height="34" fill="${deep}"/>`
+            + `<text x="301" y="132" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">PDF</text>`
+            + `<path d="M262 168 H340 M262 192 H340 M262 216 H312" stroke="${gray}" stroke-width="3" stroke-linecap="round"/>`,
+          // 개발/AI: 코드 + 칩
+          '개발/AI': `<rect x="56" y="62" width="216" height="176" fill="#ffffff" stroke="${ink}" stroke-width="3.5"/>`
+            + `<path d="M56 98 H272" stroke="${ink}" stroke-width="3"/>`
+            + `<circle cx="78" cy="80" r="6" fill="${teal}"/><circle cx="100" cy="80" r="6" fill="none" stroke="${gray}" stroke-width="2.5"/><circle cx="122" cy="80" r="6" fill="none" stroke="${gray}" stroke-width="2.5"/>`
+            + `<path d="M118 132 L88 156 L118 180 M178 132 L208 156 L178 180" fill="none" stroke="${deep}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`
+            + `<path d="M158 124 L138 188" stroke="${teal}" stroke-width="4.5" stroke-linecap="round"/>`
+            + `<rect x="272" y="140" width="76" height="76" fill="${tint}" stroke="${ink}" stroke-width="3.5"/>`
+            + `<rect x="294" y="162" width="32" height="32" fill="#ffffff" stroke="${teal}" stroke-width="3"/>`
+            + `<path d="M288 140 V118 M310 140 V118 M332 140 V118 M288 216 V238 M310 216 V238 M332 216 V238 M272 156 H250 M272 178 H250 M272 200 H250 M348 156 H366 M348 178 H366 M348 200 H366" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
+          // 기타: 상자
+          '기타': `<polygon points="200,62 322,116 200,170 78,116" fill="${tint}" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M78 116 V222 L200 276 V170 M322 116 V222 L200 276" fill="#ffffff" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`
+            + `<path d="M200 62 V170 M139 89 L261 143 M261 89 L139 143" fill="none" stroke="${teal}" stroke-width="3"/>`
+            + `<path d="M120 176 L200 212 L280 176" fill="none" stroke="${gray}" stroke-width="2.5"/>`
+        };
+        const key = /지형/.test(title) ? '3D/메타버스' : (subjects[0] || '기타');
+        const inner = art[key] || art['기타'];
+        return `<svg viewBox="0 0 400 300" role="img" aria-hidden="true" data-art="${escapeHtml(key)}"><rect x="0" y="0" width="400" height="300" fill="#fcfcfc"/>${inner}</svg>`;
       }
 
       function likeButtonHtml(item) {
