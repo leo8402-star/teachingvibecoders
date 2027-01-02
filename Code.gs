@@ -66,7 +66,8 @@ function doPost(e) {
       return jsonOutput_({ ok: false, error: 'JSON 파싱 실패' });
     }
     if (payload.action === 'signup' || payload.action === 'login' ||
-        payload.action === 'members' || payload.action === 'deleteMember') {
+        payload.action === 'members' || payload.action === 'deleteMember' ||
+        payload.action === 'approveMember') {
       return jsonOutput_(handleMemberAction_(payload));
     }
     if (payload.action === 'commentAdd' || payload.action === 'commentDelete') {
@@ -450,7 +451,7 @@ function handleMemberAction_(payload) {
       salt: salt,
       school: cleanText_(payload.school, 50),
       interest: cleanText_(payload.interest, 100),
-      role: id === 'admin' ? 'admin' : 'member',
+      role: id === 'admin' ? 'admin' : 'pending',
       joinedAt: new Date().toISOString()
     };
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -460,12 +461,18 @@ function handleMemberAction_(payload) {
     range.setNumberFormat('@');
     range.setValues([[member.id, member.nickname, member.passwordHash, member.salt,
       member.school, member.interest, member.role, member.joinedAt]]);
+    if (member.role === 'pending') {
+      return { ok: true, pending: true, member: publicMember_(member) };
+    }
     return { ok: true, member: publicMemberWithToken_(member) };
   }
 
   if (payload.action === 'login') {
     var loggedIn = verifyMember_(members, cleanText_(payload.id, 20), payload.password);
     if (!loggedIn) return { ok: false, error: '아이디 또는 비밀번호가 맞지 않아요.' };
+    if (loggedIn.role === 'pending') {
+      return { ok: false, error: '관리자 승인 후 로그인할 수 있어요.' };
+    }
     return { ok: true, member: publicMemberWithToken_(loggedIn) };
   }
 
@@ -473,6 +480,23 @@ function handleMemberAction_(payload) {
     if (!verifyAdmin_(members, payload)) {
       return { ok: false, error: '관리자만 회원 목록을 볼 수 있어요.' };
     }
+    return { ok: true, members: members.map(publicMember_) };
+  }
+
+  if (payload.action === 'approveMember') {
+    if (!verifyAdmin_(members, payload)) {
+      return { ok: false, error: '관리자만 회원을 승인할 수 있어요.' };
+    }
+    var approveId = cleanText_(payload.targetId, 20);
+    var approveTarget = findMember_(members, approveId);
+    if (!approveTarget) return { ok: false, error: '해당 회원을 찾을 수 없어요.' };
+    if (approveTarget.role !== 'pending') {
+      return { ok: false, error: '이미 승인된 회원이에요.' };
+    }
+    approveTarget.role = 'member';
+    writeRows_(SHEET_MEMBERS, MEMBER_HEADERS, members.map(function (m) {
+      return [m.id, m.nickname, m.passwordHash, m.salt, m.school, m.interest, m.role, m.joinedAt];
+    }));
     return { ok: true, members: members.map(publicMember_) };
   }
 
@@ -532,7 +556,7 @@ function publicMemberWithToken_(member) {
 function verifyAuth_(auth) {
   if (!auth || !auth.id || !auth.token) return null;
   var member = findMember_(readMembers_(), cleanText_(auth.id, 20));
-  if (!member) return null;
+  if (!member || member.role === 'pending') return null;
   return String(auth.token) === memberToken_(member) ? member : null;
 }
 
