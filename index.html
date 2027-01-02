@@ -505,6 +505,64 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     .forum-kind-chip.on.r{background:#faf1de;border-color:#b7791f;color:#b7791f}
     .forum-kind-chip.on.t{background:#e8f1fa;border-color:#1d6fb8;color:#1d6fb8}
     .forum-kind-chip.on.f{background:#efecf7;border-color:#6d5ba8;color:#6d5ba8}
+
+    /* v41: 인스파이어 찾기 */
+    .inspire-finder{padding:26px 2px 24px;border-bottom:1px solid #111111}
+    .inspire-finder h2{font-size:clamp(24px,3.6vw,34px);font-weight:800;letter-spacing:-.03em;line-height:1.25;color:#111111;margin:0}
+    .inspire-finder h2 em{font-style:normal;color:#2A7A70}
+    .inspire-lead{margin:8px 0 0;color:#6f6f6a;font-size:14.5px;line-height:1.6}
+    .inspire-toggle{display:inline-flex;border:1px solid #111111;margin-top:20px}
+    .inspire-toggle button{padding:10px 20px;font-size:14.5px;font-weight:700;color:#6f6f6a;background:#ffffff;border:none;min-height:42px}
+    .inspire-toggle button.on{background:#111111;color:#ffffff}
+    .inspire-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .inspire-chip{border:1px solid #cfd8d4;border-radius:99px!important;padding:8px 16px;font-size:14px;font-weight:600;min-height:38px;background:#ffffff;color:#333333}
+    .inspire-chip:hover{border-color:#2A7A70;color:#103E3A}
+    .inspire-chip.on{background:#103E3A;border-color:#103E3A;color:#ffffff}
+    .inspire-searchrow{display:flex;margin-top:14px;border:1.5px solid #111111;background:#ffffff}
+    .inspire-searchrow input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:16px;padding:15px 17px;color:#111111;background:#ffffff}
+    .inspire-searchrow input::placeholder{color:#a7aeab}
+    .inspire-go{background:#103E3A;color:#ffffff;font-weight:700;font-size:15px;padding:0 28px;min-height:52px;flex:none;border:none}
+    .inspire-go:hover{background:#2A7A70}
+    .inspire-result{padding:28px 2px 6px}
+    .inspire-kicker{font-size:13px;font-weight:700;color:#2A7A70}
+    .inspire-result h3{font-size:clamp(21px,3vw,28px);font-weight:800;letter-spacing:-.025em;margin:6px 0 0;line-height:1.3;color:#111111}
+    .inspire-desc{color:#6f6f6a;margin:8px 0 0;font-size:14.5px;line-height:1.65}
+    .inspire-applist{margin-top:20px;border-top:2px solid #111111}
+    .inspire-app{display:grid;grid-template-columns:52px 1fr auto;gap:16px;align-items:start;padding:18px 4px;border-bottom:1px solid #e3e3dd;text-align:left;width:100%;background:none;border-top:none;border-left:none;border-right:none;cursor:pointer}
+    .inspire-app:hover{background:#f7faf9}
+    .inspire-no{font-size:18px;font-weight:800;color:#2A7A70;padding-top:2px}
+    .inspire-cat{display:block;font-size:12px;font-weight:700;color:#103E3A;letter-spacing:.04em}
+    .inspire-title{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;margin-top:3px;color:#111111}
+    .inspire-why{display:block;color:#454d50;font-size:14px;line-height:1.6;margin-top:5px}
+    .inspire-meta{display:flex;gap:14px;flex-wrap:wrap;color:#9a9a94;font-size:12.5px;margin-top:8px}
+    .inspire-open{align-self:center;border:1px solid #111111;font-weight:700;font-size:13.5px;padding:9px 15px;white-space:nowrap;background:#ffffff;color:#111111}
+    .inspire-app:hover .inspire-open{background:#103E3A;border-color:#103E3A;color:#ffffff}
+    .inspire-box{border:1.5px dashed #2A7A70;background:#f2f8f5;padding:28px 28px 24px;margin-top:20px}
+    .inspire-big{font-size:clamp(20px,3vw,27px);font-weight:800;letter-spacing:-.025em;line-height:1.35;color:#111111}
+    .inspire-big em{font-style:normal;color:#2A7A70}
+    .inspire-box p{color:#454d50;font-size:14.5px;line-height:1.65;margin:10px 0 0}
+    .inspire-ideas{margin-top:20px;border-top:1px solid #cfe6dd}
+    .inspire-idea{display:grid;grid-template-columns:86px 1fr;gap:16px;padding:15px 2px;border-bottom:1px solid #cfe6dd;align-items:start}
+    .inspire-lv{font-size:12.5px;font-weight:800;color:#ffffff;background:#2A7A70;text-align:center;padding:5px 0;border-radius:99px;margin-top:2px}
+    .inspire-lv.mid{background:#103E3A}
+    .inspire-lv.hard{background:#111111}
+    .inspire-idea-title{display:block;font-weight:800;font-size:16px;letter-spacing:-.015em;color:#111111}
+    .inspire-idea-desc{display:block;color:#5a6468;font-size:13.5px;line-height:1.6;margin-top:3px}
+    .inspire-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .inspire-btn-solid{background:#103E3A;color:#ffffff;font-weight:700;padding:12px 19px;font-size:14.5px;min-height:45px;border:1px solid #103E3A}
+    .inspire-btn-solid:hover{background:#2A7A70}
+    .inspire-btn-line{border:1px solid #111111;font-weight:700;padding:12px 19px;font-size:14.5px;background:#ffffff;min-height:45px;color:#111111}
+    .inspire-btn-line:hover{border-color:#2A7A70;color:#103E3A}
+    .inspire-similar{margin-top:18px;font-size:13.5px;color:#5a6468;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+    .inspire-similar button{color:#103E3A;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 2px;min-height:34px;background:none;border:none;font-size:13.5px}
+    .inspire-close-row{display:flex;justify-content:flex-end;margin-top:14px}
+    @media (max-width:900px){
+      .inspire-app{grid-template-columns:38px 1fr}
+      .inspire-open{display:none}
+      .inspire-idea{grid-template-columns:70px 1fr}
+      .inspire-box{padding:22px 18px 20px}
+      .inspire-go{padding:0 19px}
+    }
     @media (max-width:900px){
       .toc-layout{grid-template-columns:1fr;gap:26px}
       .toc-feature{position:static}
@@ -685,6 +743,23 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
       <button type="button" id="tab-forum" class="board-tab" role="tab" aria-selected="false">포럼<span class="board-tab-count" id="tab-forum-count">0</span></button>
       <span class="board-tab-hint" id="board-tab-hint">앱 링크를 나누는 곳</span>
     </nav>
+
+
+    <!-- 인스파이어 찾기: 수업·업무로 앱 모아보기 (자료 탭에서만) -->
+    <section id="inspire-finder" class="inspire-finder" aria-label="수업·업무로 앱 찾기">
+      <h2>어떤 수업·업무에 쓸 앱을 <em>찾으세요?</em></h2>
+      <p class="inspire-lead">과목과 단원, 또는 맡은 업무를 알려 주세요. 어울리는 앱만 모아 드려요. 아직 없다면, 선생님이 첫 번째로 만들 수 있게 아이디어부터 드립니다.</p>
+      <div class="inspire-toggle" role="tablist" aria-label="찾기 방식">
+        <button type="button" id="inspire-mode-subject" class="on" aria-selected="true">과목 · 단원으로</button>
+        <button type="button" id="inspire-mode-work" aria-selected="false">담당 업무로</button>
+      </div>
+      <div class="inspire-chips" id="inspire-chips" aria-label="빠른 선택"></div>
+      <form class="inspire-searchrow" id="inspire-form">
+        <input id="inspire-input" type="text" autocomplete="off" placeholder="예) 4학년 과학 물의 상태 변화" aria-label="찾을 수업 또는 업무">
+        <button type="submit" class="inspire-go">모아보기</button>
+      </form>
+    </section>
+    <section id="inspire-result" class="inspire-result hidden" aria-live="polite"></section>
 
     <!-- 검색 및 통계 요약 바 -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
@@ -868,7 +943,7 @@ input::placeholder,textarea::placeholder{color:#9ca3af;opacity:1}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
       <span class="font-semibold text-slate-500">경운초 교사 코딩 동아리</span>
       <span class="flex flex-wrap items-center gap-2">
-        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v40</span>
+        <span>교사 코딩 동아리 전용 새 저장소(Google Sheets) 실시간 동기화 · v41</span>
         <span aria-hidden="true">·</span>
         <a href="mailto:leo8402@gmail.com" class="font-semibold text-slate-500 hover:text-slate-600 transition-colors">mail to admin</a>
       </span>
@@ -2653,7 +2728,10 @@ function handleCommentAction_(payload) {
         boardTab: '자료', // '자료' | '포럼'
         forumFeaturedId: null,
         formType: '자료',
-        formForumKind: '질문'
+        formForumKind: '질문',
+        inspireMode: 'subject', // 'subject' | 'work'
+        inspireChip: '',
+        inspireLabel: ''
       };
 
       const syncQueue = {
@@ -3591,6 +3669,10 @@ function handleCommentAction_(payload) {
         const hint = document.getElementById('board-tab-hint');
         if (hint) hint.textContent = forum ? '질문 · 후기 · 팁공유 · 자유게시판' : '앱 링크를 나누는 곳';
         // 카테고리·태그·통계·일괄 등록은 자료 탭에서만
+        const inspireFinder = document.getElementById('inspire-finder');
+        if (inspireFinder) inspireFinder.classList.toggle('hidden', forum);
+        const inspireResult = document.getElementById('inspire-result');
+        if (inspireResult && forum) inspireResult.classList.add('hidden');
         const filterPanel = document.getElementById('filter-panel');
         if (filterPanel) filterPanel.classList.toggle('hidden', forum);
         const statCards = document.getElementById('stat-cards');
@@ -3623,6 +3705,239 @@ function handleCommentAction_(payload) {
         state.boardTab = tab === '포럼' ? '포럼' : '자료';
         renderAll();
       }
+
+      // =========================================================================
+      // 인스파이어 찾기: 과목·단원 / 담당 업무로 앱 모아보기, 없으면 도전 아이디어
+      // =========================================================================
+      const INSPIRE_SUBJECTS = ['국어', '수학', '과학', '사회', '도덕', '음악', '창체', '체육', '미술', '영어', '실과'];
+      const INSPIRE_WORKS = {
+        '알림장': { cats: ['학급', '업무'], keys: ['알림장', '가정통신문', '안내장', '안내'] },
+        '성적·평가': { cats: ['업무'], keys: ['성적', '평가', '채점', '진단', '시험'] },
+        '나이스': { cats: ['나이스', '업무'], keys: ['나이스', '행발', '생기부', '생활기록부', '창체누가'] },
+        '학급경영': { cats: ['학급', '업무'], keys: ['학급', '알림장', '출결', '상담', '자리'] },
+        '행사': { cats: ['업무', '창체'], keys: ['행사', '운동회', '발표회', '축제', '학예'] },
+        '문서': { cats: ['업무', '문서·이미지'], keys: ['문서', '공문', '계획', '한글', 'pdf', '이미지'] },
+        '교육과정': { cats: ['업무'], keys: ['교육과정', '진도', '시간표', '편성'] }
+      };
+
+      function renderInspireFinder() {
+        const subjectBtn = document.getElementById('inspire-mode-subject');
+        const workBtn = document.getElementById('inspire-mode-work');
+        const chipsEl = document.getElementById('inspire-chips');
+        const input = document.getElementById('inspire-input');
+        if (!subjectBtn || !workBtn || !chipsEl || !input) return;
+        const subjectMode = state.inspireMode === 'subject';
+        subjectBtn.classList.toggle('on', subjectMode);
+        subjectBtn.setAttribute('aria-selected', subjectMode ? 'true' : 'false');
+        workBtn.classList.toggle('on', !subjectMode);
+        workBtn.setAttribute('aria-selected', subjectMode ? 'false' : 'true');
+        const names = subjectMode ? INSPIRE_SUBJECTS : Object.keys(INSPIRE_WORKS);
+        chipsEl.innerHTML = names.map(name => `
+          <button type="button" data-action="inspire-chip" data-name="${escapeHtml(name)}"
+            aria-pressed="${state.inspireChip === name}"
+            class="inspire-chip ${state.inspireChip === name ? 'on' : ''}">${escapeHtml(name)}</button>
+        `).join('');
+        input.placeholder = subjectMode ? '예) 4학년 과학 물의 상태 변화' : '예) 나이스 행발, 행사 준비…';
+      }
+
+      function inspireTokens(query, chip) {
+        const stop = new Set(['단원', '수업', '학년', '관련', '앱', '찾아', '주세요', chip,
+          ...INSPIRE_SUBJECTS, ...Object.keys(INSPIRE_WORKS)]);
+        return String(query || '').toLowerCase().split(/[\s,·/]+/)
+          .map(t => t.replace(/^\d+학년$/, '').trim())
+          .filter(t => t.length >= 2 && !stop.has(t));
+      }
+
+      function inspireScore(item, query, chip) {
+        const subjects = itemSubjects(item);
+        const title = String(item.title || '').toLowerCase();
+        const note = String(item.note || '').toLowerCase();
+        const tags = (item.purposes || []).join(' ').toLowerCase();
+        const text = `${title} ${note} ${tags} ${subjects.join(' ')}`;
+        const q = String(query || '').toLowerCase();
+        let score = 0;
+        const reasons = [];
+        if (state.inspireMode === 'subject') {
+          const subject = chip || INSPIRE_SUBJECTS.find(s => q.includes(s)) || '';
+          if (subject && subjects.includes(subject)) {
+            score += 50;
+            reasons.push(`${subject} 카테고리`);
+          }
+          const related = SUBJECT_KEYWORDS[subject] || [];
+          related.forEach(entry => {
+            const kw = String(Array.isArray(entry) ? entry[0] : entry).trim().toLowerCase();
+            const weight = Array.isArray(entry) ? (entry[1] || 1) : 1;
+            if (kw.length >= 2 && q.includes(kw) && text.includes(kw)) {
+              score += weight * 4;
+              if (!reasons.includes(`'${kw}' 관련`)) reasons.push(`'${kw}' 관련`);
+            }
+          });
+          const guessed = classifyContent(query, '', '').subject;
+          if (guessed && guessed !== '기타' && guessed !== subject && subjects.includes(guessed)) {
+            score += 15;
+            reasons.push(`${guessed} 카테고리`);
+          }
+        } else {
+          const workName = chip || Object.keys(INSPIRE_WORKS).find(w => q.includes(w.toLowerCase())) || '';
+          const work = INSPIRE_WORKS[workName];
+          if (work) {
+            work.cats.forEach(cat => {
+              if (subjects.includes(cat)) {
+                score += 40;
+                if (!reasons.includes(`${cat} 카테고리`)) reasons.push(`${cat} 카테고리`);
+              }
+            });
+            work.keys.forEach(kw => {
+              if (text.includes(kw.toLowerCase())) {
+                score += title.includes(kw.toLowerCase()) ? 30 : 16;
+                if (!reasons.includes(`'${kw}' 관련`)) reasons.push(`'${kw}' 관련`);
+              }
+            });
+          }
+        }
+        inspireTokens(query, chip).forEach(token => {
+          if (title.includes(token)) { score += 30; reasons.push(`제목에 '${token}'`); }
+          else if (note.includes(token)) { score += 18; reasons.push(`설명에 '${token}'`); }
+          else if (tags.includes(token)) { score += 15; reasons.push(`태그에 '${token}'`); }
+          else if (subjects.join(' ').toLowerCase().includes(token)) { score += 20; reasons.push(`카테고리에 '${token}'`); }
+        });
+        return { item, score, reasons: [...new Set(reasons)].slice(0, 3) };
+      }
+
+      function inspireIdeas(label) {
+        if (state.inspireMode === 'work') {
+          return [
+            ['쉬움', `${label} 한 화면 체크리스트`, '할 일과 준비물을 큰 글씨로 띄우는 한 화면부터 만들어 보세요.'],
+            ['조금 도전', `${label} 자동 정리 도구`, '입력하면 표와 문장이 자동으로 정리되는 도구로 넓혀 보세요.'],
+            ['도전', `${label} 운영 보드`, '담당·일정·기록을 한곳에서 보는 보드. 매년 다시 쓰게 돼요.']
+          ];
+        }
+        return [
+          ['쉬움', `${label} 한 화면 퀴즈`, '문항 5개짜리 퀴즈 한 화면이면 충분해요. 만든 뒤 동아리에 올려 보세요.'],
+          ['조금 도전', `${label} 수업 흐름 보드`, '도입–활동–마무리를 한 화면에 띄우는 수업 진행 보드로 넓혀 보세요.'],
+          ['도전', `${label} 우리 반 전용 앱`, '학생 이름과 우리 반 자료가 들어간 앱. 다른 선생님도 따라 만들게 돼요.']
+        ];
+      }
+
+      function inspireAppRow(scored, index) {
+        const item = scored.item;
+        const guest = isGuest();
+        const meta = [`좋아요 ${itemCount(item, 'likes')}`, `조회 ${itemCount(item, 'views')}`, `댓글 ${commentCountOf(item)}`];
+        if (!guest && item.author) meta.push(escapeHtml(item.author));
+        return `
+          <button type="button" class="inspire-app" data-action="inspire-open" data-id="${escapeHtml(item.id)}">
+            <span class="inspire-no">${String(index + 1).padStart(2, '0')}</span>
+            <span>
+              <span class="inspire-cat">${escapeHtml(itemSubjects(item).join(' · '))}</span>
+              <span class="inspire-title">${escapeHtml(item.title)}</span>
+              ${item.note ? `<span class="inspire-why">${escapeHtml(item.note)}</span>` : ''}
+              ${scored.reasons.length ? `<span class="inspire-why">${escapeHtml(scored.reasons.join(' · '))}</span>` : ''}
+              <span class="inspire-meta">${meta.map(m => `<span>${m}</span>`).join('')}</span>
+            </span>
+            <span class="inspire-open">대표 글로 보기</span>
+          </button>`;
+      }
+
+      function runInspireSearch() {
+        const input = document.getElementById('inspire-input');
+        const box = document.getElementById('inspire-result');
+        if (!input || !box) return;
+        const query = input.value.trim();
+        const chip = state.inspireChip;
+        if (!query && !chip) {
+          showToast(state.inspireMode === 'subject' ? '과목을 고르거나 단원을 적어 주세요.' : '업무를 고르거나 적어 주세요.', 'warning');
+          input.focus();
+          return;
+        }
+        const label = (query && chip && query.includes(chip)) ? query : [chip, query].filter(Boolean).join(' ').trim();
+        state.inspireLabel = label;
+        const ranked = state.items
+          .filter(item => !isForumItem(item))
+          .map(item => inspireScore(item, query || chip, chip))
+          .filter(scored => scored.score > 0)
+          .sort((a, b) => b.score - a.score
+            || itemCount(b.item, 'likes') - itemCount(a.item, 'likes')
+            || new Date(b.item.updatedAt) - new Date(a.item.updatedAt));
+        const closeRow = `<div class="inspire-close-row"><button type="button" class="inspire-btn-line" data-action="inspire-close">결과 닫기</button></div>`;
+        if (ranked.length >= 2) {
+          const shown = ranked.slice(0, 8);
+          box.innerHTML = `
+            <div class="inspire-kicker">${escapeHtml(label)}</div>
+            <h3>어울리는 앱 ${shown.length}개</h3>
+            <p class="inspire-desc">카테고리와 단원·업무 키워드가 맞는 순서로 모았어요. 누르면 아래 대표 글로 열립니다.</p>
+            <div class="inspire-applist">${shown.map((s, i) => inspireAppRow(s, i)).join('')}</div>
+            ${closeRow}`;
+        } else {
+          let similar = ranked.slice(0, 2);
+          if (similar.length === 0) {
+            const guessed = classifyContent(query || chip, '', '').subject;
+            similar = state.items
+              .filter(item => !isForumItem(item) && itemSubjects(item).includes(guessed))
+              .slice(0, 2)
+              .map(item => ({ item, score: 0, reasons: [] }));
+          }
+          const ideas = inspireIdeas(label);
+          box.innerHTML = `
+            <div class="inspire-kicker">${escapeHtml(label)}</div>
+            <h3>아직 이 수업·업무 앱은 없어요</h3>
+            <div class="inspire-box">
+              <div class="inspire-big">아직 없어요.<br><em>선생님이 첫 번째로</em> 만들어보세요</div>
+              <p>없는 건 아쉬운 게 아니라 기회예요. 쉬운 것부터 하나만 만들어 올리면, 다음 선생님은 여기서 바로 찾을 수 있어요.</p>
+              <div class="inspire-ideas">${ideas.map((idea, i) => `
+                <div class="inspire-idea">
+                  <span class="inspire-lv ${i === 1 ? 'mid' : (i === 2 ? 'hard' : '')}">${idea[0]}</span>
+                  <span><span class="inspire-idea-title">${escapeHtml(idea[1])}</span>
+                  <span class="inspire-idea-desc">${escapeHtml(idea[2])}</span></span>
+                </div>`).join('')}
+              </div>
+              <div class="inspire-actions">
+                <button type="button" class="inspire-btn-solid" data-action="inspire-ask">포럼에 질문하기</button>
+              </div>
+              ${similar.length ? `<div class="inspire-similar"><span>먼저 참고하면 좋은 비슷한 앱</span>${similar.map(s =>
+                `<button type="button" data-action="inspire-open" data-id="${escapeHtml(s.item.id)}">${escapeHtml(s.item.title)} →</button>`).join('')}</div>` : ''}
+            </div>
+            ${closeRow}`;
+        }
+        box.classList.remove('hidden');
+        box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function closeInspireResult() {
+        const box = document.getElementById('inspire-result');
+        if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+      }
+
+      function openInspireItem(itemId) {
+        const item = state.items.find(i => i.id === itemId && !isForumItem(i));
+        if (!item) return;
+        state.boardTab = '자료';
+        state.selectedSubject = '전체';
+        state.selectedPurpose = '전체';
+        state.missingUrlOnly = false;
+        state.searchQuery = '';
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) searchInput.value = '';
+        document.getElementById('btn-clear-search')?.classList.add('hidden');
+        state.featuredId = item.id;
+        state.featuredAutoDefault = false;
+        renderAll();
+        document.querySelector('.toc-feature')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function askInspireInForum() {
+        if (!requireLogin()) return;
+        const label = state.inspireLabel || '이 수업·업무';
+        setBoardTab('포럼');
+        openItemModal();
+        state.formForumKind = '질문';
+        renderForumKindChips();
+        document.getElementById('item-title').value = `${label}에 쓸 앱, 같이 만들어 볼까요?`;
+        document.getElementById('item-note').value =
+          `${label}에 어울리는 앱을 찾았는데 아직 없어요.\n` +
+          `쉬운 것부터 하나 만들어 보고 싶은데, 어떤 기능부터 있으면 좋을까요?\n` +
+          `비슷한 앱을 써보신 선생님 계시면 알려 주세요.`;
+      }
+
 
       function commentCountOf(item) {
         // guest는 댓글 목록이 없으므로 서버가 준 댓글수를 쓴다.
@@ -4697,6 +5012,17 @@ function handleCommentAction_(payload) {
         // 상단 주요 버튼
         document.getElementById('tab-share').addEventListener('click', () => setBoardTab('자료'));
         document.getElementById('tab-forum').addEventListener('click', () => setBoardTab('포럼'));
+        document.getElementById('inspire-mode-subject').addEventListener('click', () => {
+          state.inspireMode = 'subject'; state.inspireChip = ''; renderInspireFinder();
+        });
+        document.getElementById('inspire-mode-work').addEventListener('click', () => {
+          state.inspireMode = 'work'; state.inspireChip = ''; renderInspireFinder();
+        });
+        document.getElementById('inspire-form').addEventListener('submit', e => {
+          e.preventDefault();
+          runInspireSearch();
+        });
+        renderInspireFinder();
         document.getElementById('btn-open-add').addEventListener('click', () => openItemModal(null));
         document.getElementById('btn-empty-add').addEventListener('click', () => openItemModal(null));
         document.getElementById('btn-open-bulk').addEventListener('click', () => {
@@ -4920,6 +5246,7 @@ function handleCommentAction_(payload) {
         document.getElementById('btn-reset-filters').addEventListener('click', resetAllFilters);
         document.getElementById('btn-home').addEventListener('click', () => {
           state.boardTab = '자료';
+          closeInspireResult();
           resetAllFilters();
           window.scrollTo(0, 0);
         });
@@ -5241,7 +5568,17 @@ function handleCommentAction_(payload) {
           if (!actionEl) return;
           const action = actionEl.dataset.action;
 
-            if (action === 'select-forum-kind') {
+            if (action === 'inspire-chip') {
+              const name = actionEl.dataset.name || '';
+              state.inspireChip = state.inspireChip === name ? '' : name;
+              renderInspireFinder();
+          } else if (action === 'inspire-open') {
+              openInspireItem(actionEl.dataset.id);
+          } else if (action === 'inspire-close') {
+              closeInspireResult();
+          } else if (action === 'inspire-ask') {
+              askInspireInForum();
+          } else if (action === 'select-forum-kind') {
               state.formForumKind = actionEl.dataset.kind || '질문';
               renderForumKindChips();
           } else if (action === 'toggle-form-subject') {
